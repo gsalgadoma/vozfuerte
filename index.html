@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VozFuerte · Feedback visual de intensidad, frecuencia y tiempo de fonación</title>
+<meta name="description" content="Feedback visual en tiempo real de intensidad (dB), frecuencia fundamental y tiempo máximo de fonación para terapia de intensidad vocal.">
+<style>
+  :root{
+    --bg:#0f1419; --panel:#182029; --panel2:#1f2933; --line:#2c3a47; --text:#e8eef3; --muted:#8fa1b2;
+    --ok:#2ecc71; --low:#f5a623; --high:#e74c3c; --idle:#56657a; --accent:#4aa3ff; --f0:#c792ea;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button,select,input{font:inherit}
+  header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
+  header h1{font-size:1.15rem;margin:0;font-weight:650;letter-spacing:.2px}
+  header h1 small{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:.4rem}
+  .btns{display:flex;gap:.5rem;flex-wrap:wrap}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.55rem .9rem;cursor:pointer}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:650}
+  .btn.danger{border-color:#6b2b2b}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  main{max-width:1200px;margin:0 auto;padding:1rem}
+  .tasks{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+  .chip{padding:.5rem .9rem;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+  .chip.on{background:var(--text);color:var(--bg);font-weight:650}
+  .stage{display:grid;grid-template-columns:120px 1fr 1fr;gap:1rem}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1rem}
+  .label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+  /* Medidor vertical */
+  .gauge{position:relative;height:100%;min-height:340px;border-radius:14px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+  .gauge .band{position:absolute;left:0;right:0;background:rgba(46,204,113,.16);border-top:2px dashed var(--ok);border-bottom:2px dashed var(--ok)}
+  .gauge .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--idle);transition:background .15s}
+  .gauge .peak{position:absolute;left:0;right:0;height:3px;background:#fff;opacity:.8}
+  .gauge .tick{position:absolute;right:4px;font-size:.7rem;color:var(--muted);transform:translateY(50%)}
+  .big{font-size:clamp(3.2rem,9vw,6.5rem);font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
+  .unit{font-size:.35em;color:var(--muted);font-weight:500;margin-left:.15em}
+  .msg{font-size:clamp(1.3rem,3.2vw,2rem);font-weight:700;margin-top:.6rem;min-height:2.4rem}
+  .zone-ok{color:var(--ok)} .zone-low{color:var(--low)} .zone-high{color:var(--high)} .zone-idle{color:var(--idle)}
+  .col{display:flex;flex-direction:column;gap:1rem}
+  .f0line{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap}
+  .f0big{font-size:clamp(2.2rem,5.5vw,3.6rem);font-weight:700;color:var(--f0);font-variant-numeric:tabular-nums}
+  .note{font-size:1.3rem;color:var(--muted)}
+  .timerwrap{display:flex;align-items:center;gap:1.2rem}
+  .ring{width:150px;height:150px;flex:none}
+  .ring circle{fill:none;stroke-width:12}
+  .ring .bg{stroke:var(--panel2)} .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke .2s}
+  .ring text{fill:var(--text);font-weight:750;font-size:30px;font-variant-numeric:tabular-nums}
+  .ring .sub{fill:var(--muted);font-size:12px;font-weight:500}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem .8rem;font-size:.95rem}
+  .stats b{font-variant-numeric:tabular-nums}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
+  canvas.chart{width:100%;height:190px;display:block;border-radius:10px;background:var(--panel2)}
+  .flash{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);padding:.7rem 1.1rem;border-radius:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+  .flash.show{opacity:1}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+  th,td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
+  th{color:var(--muted);font-weight:500}
+  .tablewrap{overflow-x:auto}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+  details{margin-top:1rem}
+  summary{cursor:pointer;font-weight:650;padding:.3rem 0}
+  .grid-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:.8rem}
+  .field label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.25rem}
+  .field input,.field select{width:100%;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+  .help{font-size:.82rem;color:var(--muted);line-height:1.45}
+  .status{font-size:.85rem;color:var(--muted)}
+  footer{max-width:1200px;margin:1rem auto 2rem;padding:0 1rem;color:var(--muted);font-size:.8rem;line-height:1.5}
+  /* Modo paciente: sólo el feedback, en grande */
+  body.patient .clin{display:none!important}
+  body.patient main{max-width:1600px}
+  body.patient .stage{grid-template-columns:150px 1.4fr 1fr}
+  body.patient .timerwrap{flex-direction:column;align-items:flex-start}
+  body.patient .gauge{min-height:62vh}
+  body.patient .big{font-size:clamp(4.5rem,14vw,10rem)}
+  body.patient .msg{font-size:clamp(2rem,5vw,3.4rem)}
+  body.patient .ring{width:220px;height:220px}
+  @media (max-width:860px){
+    .stage{grid-template-columns:90px 1fr}
+    .stage > .col:last-child{grid-column:1 / -1}
+    .charts{grid-template-columns:1fr}
+    body.patient .stage{grid-template-columns:100px 1fr}
+    body.patient .timerwrap{flex-direction:row}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>VozFuerte <small>feedback visual de voz</small></h1>
+  <div class="btns">
+    <button class="btn primary" id="btnMic">🎙️ Iniciar micrófono</button>
+    <button class="btn" id="btnPatient">🖥️ Modo paciente</button>
+  </div>
+</header>
+
+<main>
+  <div class="tasks clin" id="tasks"></div>
+
+  <section class="stage">
+    <div class="gauge" id="gauge" aria-label="Medidor de intensidad">
+      <div class="band" id="band"></div>
+      <div class="fill" id="fill"></div>
+      <div class="peak" id="peak"></div>
+    </div>
+
+    <div class="card col">
+      <div>
+        <div class="label">Intensidad</div>
+        <div class="big"><span id="db">--</span><span class="unit">dB</span></div>
+        <div class="msg zone-idle" id="msg">Presiona «Iniciar micrófono»</div>
+      </div>
+      <div>
+        <div class="label">Frecuencia fundamental (F0)</div>
+        <div class="f0line"><span class="f0big" id="f0">--</span><span class="note" id="note"></span></div>
+      </div>
+    </div>
+
+    <div class="card col">
+      <div class="label">Tiempo de fonación</div>
+      <div class="timerwrap">
+        <svg class="ring" viewBox="0 0 150 150" aria-label="Tiempo de fonación">
+          <circle class="bg" cx="75" cy="75" r="62"/>
+          <circle class="fg" id="ringFg" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" stroke-dasharray="389.6" stroke-dashoffset="389.6"/>
+          <text id="tTxt" x="75" y="80" text-anchor="middle">0.0</text>
+          <text class="sub" id="tSub" x="75" y="102" text-anchor="middle">meta 15 s</text>
+        </svg>
+        <div class="stats">
+          <span>Récord</span><b id="sBest">–</b>
+          <span>Intentos</span><b id="sN">0</b>
+          <span>dB medio</span><b id="sDb">–</b>
+          <span id="sRangeLbl">F0 rango</span><b id="sRange">–</b>
+        </div>
+      </div>
+      <div class="help clin" id="live">Tarea: vocal /a/ sostenida, fuerte y con buena calidad, el mayor tiempo posible.</div>
+    </div>
+  </section>
+
+  <section class="charts">
+    <div class="card"><div class="label">Intensidad últimos 10 s (banda verde = objetivo)</div><canvas class="chart" id="cDb"></canvas></div>
+    <div class="card"><div class="label">F0 últimos 10 s (escala logarítmica)</div><canvas class="chart" id="cF0"></canvas></div>
+  </section>
+
+  <section class="card clin" style="margin-top:1rem">
+    <div class="row">
+      <div class="label">Registro de intentos de la sesión</div>
+      <div class="btns">
+        <input id="pid" placeholder="ID paciente (opcional)" style="padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);width:180px">
+        <button class="btn" id="btnUndo">↩︎ Borrar último</button>
+        <button class="btn" id="btnCsv">⬇︎ Exportar CSV</button>
+        <button class="btn danger" id="btnClear">Nueva sesión</button>
+      </div>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>#</th><th>Tarea</th><th>Hora</th><th>Duración (s)</th><th>dB medio</th><th>dB máx</th><th>% en objetivo</th><th>F0 media (Hz)</th><th>F0 mín–máx (Hz)</th><th>Rango (st)</th></tr></thead>
+        <tbody id="tbody"><tr><td colspan="10" style="text-align:center;color:var(--muted)">Aún no hay intentos. Cada fonación se registra automáticamente.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="card clin" id="settings">
+    <summary>⚙️ Ajustes y calibración</summary>
+    <div class="grid-set">
+      <div class="field"><label for="sTarget">Objetivo mínimo de intensidad (dB)</label><input type="number" id="sTarget" step="1"></div>
+      <div class="field"><label for="sMax">Límite superior / alerta de esfuerzo (dB)</label><input type="number" id="sMax" step="1"></div>
+      <div class="field"><label for="sMin">Umbral de detección de voz (dB)</label><input type="number" id="sMin" step="1"></div>
+      <div class="field"><label for="sGoal">Meta de tiempo de fonación (s)</label><input type="number" id="sGoal" step="1" min="1"></div>
+      <div class="field"><label for="sOffset">Offset de calibración (dB)</label><input type="number" id="sOffset" step="0.1"></div>
+      <div class="field"><label for="sMic">Micrófono</label><select id="sMic"><option value="">Predeterminado</option></select></div>
+    </div>
+
+    <div class="grid-set">
+      <div class="card" style="background:var(--panel2)">
+        <b>1 · Ruido ambiente</b>
+        <p class="help">Guarda silencio 3 s. Fija el umbral de detección 10 dB sobre el ruido medido.</p>
+        <button class="btn" id="btnNoise">Medir ruido (3 s)</button>
+        <div class="status" id="noiseOut"></div>
+      </div>
+      <div class="card" style="background:var(--panel2)">
+        <b>2 · Calibración con sonómetro</b>
+        <p class="help">Coloca un sonómetro a la misma distancia que el micrófono (p. ej., 30 cm de la boca). Ingresa la lectura mientras el paciente sostiene una /a/ estable y presiona calibrar durante esa fonación.</p>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+          <input type="number" id="refDb" placeholder="Lectura (dB)" style="width:120px;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)">
+          <button class="btn" id="btnCal">Calibrar (3 s)</button>
+        </div>
+        <div class="status" id="calOut"></div>
+      </div>
+    </div>
+    <p class="help" style="margin-top:.8rem">
+      Sin calibración, los dB son <b>relativos</b> (dBFS + offset) y sirven para comparar dentro de la sesión con el mismo equipo y la misma distancia.
+      El navegador desactiva el control automático de ganancia, la supresión de ruido y la cancelación de eco cuando el dispositivo lo permite; algunos equipos (sobre todo iOS y Bluetooth) igual aplican procesamiento propio.
+      Para medidas comparables entre sesiones, usa siempre el mismo micrófono, la misma distancia y recalibra si cambias de equipo.
+    </p>
+  </details>
+</main>
+
+<div class="flash" id="flash"></div>
+
+<footer>
+  VozFuerte es una herramienta de apoyo clínico para feedback visual en terapia de intensidad vocal (p. ej., programas como LSVT LOUD®). No es un dispositivo médico ni está afiliada a LSVT Global; LSVT LOUD® es marca de su respectivo titular.
+  El audio se procesa sólo en este dispositivo: no se graba ni se envía a ningún servidor.
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ---------- Configuración ---------- */
+const DEF = { target: 75, max: 92, minDb: 55, goal: 15, offset: 100, mic: '' };
+const STORE = 'vozfuerte.settings.v1';
+let S = Object.assign({}, DEF);
+try { Object.assign(S, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} };
+
+const TASKS = {
+  sost: { name: 'Vocal /a/ sostenida', pitch: true,  hang: 300, help: 'Vocal /a/ sostenida, fuerte y con buena calidad, el mayor tiempo posible.' },
+  asc:  { name: 'Glissando ascendente', pitch: true, hang: 300, help: 'Desde la voz habitual sube hasta el tono más agudo y mantenlo. Se registra la F0 máxima (p95).' },
+  desc: { name: 'Glissando descendente', pitch: true, hang: 300, help: 'Desde la voz habitual baja hasta el tono más grave y mantenlo. Se registra la F0 mínima (p5).' },
+  fras: { name: 'Frases / habla funcional', pitch: false, hang: 700, help: 'Frases funcionales, lectura o conversación con la voz fuerte. Se registra la intensidad media del enunciado.' }
+};
+let task = 'sost';
+
+const DB_MIN = 40, DB_MAX = 110;     // rango visual del medidor
+const F0_MIN = 60, F0_MAX = 1000;    // rango de búsqueda de F0
+const WIN_MS = 10000;                // ventana de los gráficos
+
+/* ---------- Estado de audio ---------- */
+let ctx = null, analyser = null, srcNode = null, stream = null, buf = null, sr = 48000, raf = 0, wakeLock = null;
+let dbSm = null, lastT = 0, peak = { v: -Infinity, t: 0 };
+let f0Hist = [];
+let hist = [];
+let trial = null, voiceStart = null, lastVoiced = 0;
+let trials = [];
+let measure = null; // { kind: 'noise'|'cal', until, vals: [] }
+
+/* ---------- Detección de F0 (YIN) ---------- */
+const YIN_W = 1024;
+let yinD = new Float32Array(2048);
+function yin(x, fs) {
+  const tauMin = Math.max(2, Math.floor(fs / F0_MAX));
+  const tauMax = Math.min(Math.floor(fs / F0_MIN), x.length - YIN_W - 1);
+  if (yinD.length < tauMax + 2) yinD = new Float32Array(tauMax + 2);
+  const d = yinD;
+  d[0] = 1;
+  let run = 0;
+  for (let tau = 1; tau <= tauMax; tau++) {
+    let s = 0;
+    for (let i = 0; i < YIN_W; i++) { const df = x[i] - x[i + tau]; s += df * df; }
+    run += s;
+    d[tau] = run > 0 ? s * tau / run : 1;      // diferencia media normalizada acumulada
+  }
+  let tau = -1;
+  for (let t = tauMin; t <= tauMax; t++) {
+    if (d[t] < 0.15) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return null;                     // no periódico → sin voz
+  // interpolación parabólica
+  let better = tau;
+  if (tau > 1 && tau < tauMax) {
+    const a = d[tau - 1], b = d[tau], c = d[tau + 1];
+    const den = a + c - 2 * b;
+    if (den !== 0) better = tau + (a - c) / (2 * den);
+  }
+  return fs / better;
+}
+const median = a => { const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
+const pct = (a, p) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
+const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+const NOTES = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+function noteName(f) { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+
+/* ---------- Micrófono ---------- */
+async function startMic() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('Este navegador no permite acceder al micrófono. Usa Chrome, Edge, Firefox o Safari actualizados, desde una página https.');
+    return;
+  }
+  const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
+  try {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: S.mic ? Object.assign({ deviceId: { exact: S.mic } }, base) : base });
+    } catch (e) {
+      if (!S.mic) throw e;
+      S.mic = ''; save();
+      stream = await navigator.mediaDevices.getUserMedia({ audio: base });
+    }
+  } catch (e) {
+    alert('No se pudo acceder al micrófono: ' + e.message + '\nRevisa los permisos del navegador.');
+    return;
+  }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  sr = ctx.sampleRate;
+  srcNode = ctx.createMediaStreamSource(stream);
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0;
+  srcNode.connect(analyser);
+  buf = new Float32Array(analyser.fftSize);
+  dbSm = null; lastT = 0;
+  $('btnMic').textContent = '⏹ Detener micrófono';
+  $('btnMic').classList.remove('primary');
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  listMics();
+  raf = requestAnimationFrame(loop);
+}
+function stopMic() {
+  cancelAnimationFrame(raf);
+  if (trial) endTrial(lastVoiced || performance.now());
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (ctx) ctx.close();
+  ctx = analyser = stream = null; measure = null;
+  try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
+  $('btnMic').textContent = '🎙️ Iniciar micrófono';
+  $('btnMic').classList.add('primary');
+  $('db').textContent = '--'; $('f0').textContent = '--'; $('note').textContent = '';
+  setMsg('idle', 'Micrófono detenido');
+  $('fill').style.height = '0';
+}
+async function listMics() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const sel = $('sMic');
+    sel.innerHTML = '<option value="">Predeterminado</option>';
+    devs.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId; o.textContent = d.label || ('Micrófono ' + (i + 1));
+      sel.appendChild(o);
+    });
+    sel.value = S.mic;
+  } catch (e) {}
+}
+
+/* ---------- Bucle principal ---------- */
+function loop(now) {
+  analyser.getFloatTimeDomainData(buf);
+  let s = 0;
+  for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+  const rms = Math.sqrt(s / buf.length);
+  const dbfs = 20 * Math.log10(Math.max(rms, 1e-9));
+  const dbInst = dbfs + S.offset;
+  const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016;
+  lastT = now;
+  const a = 1 - Math.exp(-dt / 0.125);        // ponderación temporal "Fast" (125 ms)
+  dbSm = dbSm == null ? dbInst : dbSm + a * (dbInst - dbSm);
+
+  let f0 = null;
+  if (dbSm >= S.minDb - 6) f0 = yin(buf, sr);
+  if (f0) { f0Hist.push(f0); if (f0Hist.length > 5) f0Hist.shift(); } else f0Hist = [];
+  const f0m = f0Hist.length >= 3 ? median(f0Hist) : null;   // mediana móvil: evita saltos de octava
+
+  if (measure) {
+    if (measure.kind === 'noise' || dbfs > -70) measure.vals.push(dbfs);
+    if (now >= measure.until) finishMeasure();
+  }
+
+  const T = TASKS[task];
+  const voiced = dbSm >= S.minDb && (!T.pitch || f0m != null);
+  if (voiced) {
+    lastVoiced = now;
+    if (!trial) {
+      if (voiceStart == null) voiceStart = now;
+      if (now - voiceStart >= 150) trial = { start: voiceStart, task, dbs: [], f0s: [], inT: 0 };
+    }
+    if (trial) {
+      trial.dbs.push(dbSm);
+      if (f0m) trial.f0s.push(f0m);
+      if (dbSm >= S.target && dbSm <= S.max) trial.inT++;
+    }
+  } else {
+    if (!trial) voiceStart = null;
+    else if (now - lastVoiced > T.hang) endTrial(lastVoiced);
+  }
+
+  hist.push({ t: now, db: dbSm, f0: f0m, v: voiced });
+  while (hist.length && hist[0].t < now - WIN_MS) hist.shift();
+
+  render(now, f0m);
+  raf = requestAnimationFrame(loop);
+}
+
+/* ---------- Intentos ---------- */
+function endTrial(endT) {
+  const t = trial; trial = null; voiceStart = null;
+  const dur = (endT - t.start) / 1000;
+  if (dur < 0.5 || !t.dbs.length) return;
+  const f0s = t.f0s;
+  const rec = {
+    n: trials.length + 1, task: t.task, time: new Date(), dur,
+    dbMean: mean(t.dbs), dbMax: Math.max(...t.dbs), inTarget: 100 * t.inT / t.dbs.length,
+    f0Mean: f0s.length ? mean(f0s) : NaN, f0Lo: pct(f0s, 0.05), f0Hi: pct(f0s, 0.95)
+  };
+  rec.st = f0s.length ? 12 * Math.log2(rec.f0Hi / rec.f0Lo) : NaN;
+  trials.push(rec);
+  renderTable(); renderStats();
+  let txt = `Intento ${rec.n}: ${rec.dur.toFixed(1)} s · ${rec.dbMean.toFixed(0)} dB`;
+  if (rec.task === 'asc' && isFinite(rec.f0Hi)) txt += ` · F0 máx ${rec.f0Hi.toFixed(0)} Hz`;
+  if (rec.task === 'desc' && isFinite(rec.f0Lo)) txt += ` · F0 mín ${rec.f0Lo.toFixed(0)} Hz`;
+  flash(txt);
+}
+
+/* ---------- Medición de ruido / calibración ---------- */
+function startMeasure(kind) {
+  if (!analyser) { alert('Primero inicia el micrófono.'); return; }
+  if (kind === 'cal') {
+    const ref = parseFloat($('refDb').value);
+    if (!isFinite(ref)) { alert('Ingresa la lectura del sonómetro en dB.'); return; }
+    measure = { kind, ref, until: performance.now() + 3000, vals: [] };
+    $('calOut').textContent = 'Midiendo… mantén la /a/ estable';
+  } else {
+    measure = { kind, until: performance.now() + 3000, vals: [] };
+    $('noiseOut').textContent = 'Midiendo… silencio por favor';
+  }
+}
+function finishMeasure() {
+  const m = measure; measure = null;
+  if (!m.vals.length) { (m.kind === 'cal' ? $('calOut') : $('noiseOut')).textContent = 'No se captó señal suficiente. Repite.'; return; }
+  if (m.kind === 'noise') {
+    const pw = mean(m.vals.map(v => Math.pow(10, v / 10)));      // promedio energético
+    const noise = 10 * Math.log10(pw) + S.offset;
+    S.minDb = Math.round(noise + 10); save(); fillSettings();
+    $('noiseOut').textContent = `Ruido ambiente ≈ ${noise.toFixed(1)} dB → umbral de voz fijado en ${S.minDb} dB.`;
+  } else {
+    const med = median(m.vals);
+    const old = S.offset;
+    S.offset = Math.round((m.ref - med) * 10) / 10;
+    // mantener umbral relativo al nuevo offset
+    S.minDb = Math.round(S.minDb + (S.offset - old));
+    save(); fillSettings();
+    $('calOut').textContent = `Calibrado: offset ${S.offset} dB (antes ${old}). Umbral de voz ajustado a ${S.minDb} dB.`;
+  }
+}
+
+/* ---------- Render ---------- */
+const clamp01 = v => Math.max(0, Math.min(1, v));
+const yPct = db => clamp01((db - DB_MIN) / (DB_MAX - DB_MIN)) * 100;
+function zoneOf(db) {
+  if (db < S.minDb) return 'idle';
+  if (db < S.target) return 'low';
+  if (db <= S.max) return 'ok';
+  return 'high';
+}
+const ZCOL = { idle: 'var(--idle)', low: 'var(--low)', ok: 'var(--ok)', high: 'var(--high)' };
+function setMsg(z, txt) { const m = $('msg'); m.className = 'msg zone-' + z; m.textContent = txt; }
+
+function render(now, f0m) {
+  const z = zoneOf(dbSm);
+  $('db').textContent = dbSm.toFixed(0);
+  $('fill').style.height = yPct(dbSm) + '%';
+  $('fill').style.background = ZCOL[z];
+  if (dbSm > peak.v || now - peak.t > 1500) peak = { v: dbSm, t: now };
+  $('peak').style.bottom = yPct(peak.v) + '%';
+  const msgs = { idle: 'Listo… ¡con voz fuerte!', low: '⬆ Más fuerte', ok: '✔ ¡Muy bien! Mantén', high: '⚠ Demasiado: fuerte sin gritar' };
+  setMsg(z, msgs[z]);
+
+  if (f0m) { $('f0').textContent = f0m.toFixed(0) + ' Hz'; $('note').textContent = noteName(f0m); }
+  else { $('f0').textContent = '--'; $('note').textContent = ''; }
+
+  const el = trial ? (now - trial.start) / 1000 : 0;
+  const last = trials.length ? trials[trials.length - 1].dur : 0;
+  const shown = trial ? el : last;
+  $('tTxt').textContent = shown.toFixed(1);
+  $('tTxt').style.opacity = trial ? 1 : 0.5;
+  const C = 389.6, p = clamp01(shown / S.goal);
+  $('ringFg').setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1));
+  $('ringFg').style.stroke = p >= 1 ? 'var(--ok)' : 'var(--accent)';
+
+  if (trial && trial.f0s.length && TASKS[task].pitch) {
+    const lo = Math.min(...trial.f0s), hi = Math.max(...trial.f0s);
+    $('live').textContent = `En curso · F0 ${lo.toFixed(0)}–${hi.toFixed(0)} Hz · ${trial.dbs.length ? (100 * trial.inT / trial.dbs.length).toFixed(0) : 0}% en objetivo`;
+  } else if (!trial) $('live').textContent = TASKS[task].help;
+
+  drawDb(); drawF0();
+}
+
+function prepCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, w, h);
+  g.scale(dpr, dpr);
+  return { g, w: cv.clientWidth, h: cv.clientHeight };
+}
+function axis(g, w, h, ticks, yOf, fmt) {
+  g.strokeStyle = 'rgba(143,161,178,.18)'; g.fillStyle = '#8fa1b2'; g.font = '11px system-ui'; g.lineWidth = 1;
+  ticks.forEach(v => { const y = yOf(v); g.beginPath(); g.moveTo(34, y); g.lineTo(w, y); g.stroke(); g.fillText(fmt(v), 4, y + 4); });
+}
+function series(g, w, key, yOf, colorOf) {
+  if (!hist.length) return;
+  const now = hist[hist.length - 1].t;
+  const xOf = t => 34 + (w - 38) * (1 - (now - t) / WIN_MS);
+  g.lineWidth = 2.5; g.lineJoin = 'round';
+  for (let i = 1; i < hist.length; i++) {
+    const p = hist[i - 1], q = hist[i];
+    if (p[key] == null || q[key] == null) continue;
+    g.strokeStyle = colorOf(q);
+    g.beginPath(); g.moveTo(xOf(p.t), yOf(p[key])); g.lineTo(xOf(q.t), yOf(q[key])); g.stroke();
+  }
+}
+function drawDb() {
+  const { g, w, h } = prepCanvas($('cDb'));
+  const lo = 40, hi = 110, yOf = v => 8 + (h - 16) * (1 - clamp01((v - lo) / (hi - lo)));
+  g.fillStyle = 'rgba(46,204,113,.15)';
+  g.fillRect(34, yOf(S.max), w - 34, yOf(S.target) - yOf(S.max));
+  axis(g, w, h, [50, 60, 70, 80, 90, 100], yOf, v => v);
+  series(g, w, 'db', yOf, q => ZCOL[zoneOf(q.db)].replace('var(--ok)', '#2ecc71').replace('var(--low)', '#f5a623').replace('var(--high)', '#e74c3c').replace('var(--idle)', '#56657a'));
+}
+function drawF0() {
+  const { g, w, h } = prepCanvas($('cF0'));
+  const lo = Math.log(60), hi = Math.log(800), yOf = v => 8 + (h - 16) * (1 - clamp01((Math.log(v) - lo) / (hi - lo)));
+  axis(g, w, h, [80, 100, 150, 200, 300, 400, 600], yOf, v => v);
+  series(g, w, 'f0', yOf, () => '#c792ea');
+}
+
+function drawGaugeStatic() {
+  const band = $('band');
+  band.style.bottom = yPct(S.target) + '%';
+  band.style.height = (yPct(S.max) - yPct(S.target)) + '%';
+  const gauge = $('gauge');
+  gauge.querySelectorAll('.tick').forEach(n => n.remove());
+  for (let v = 50; v <= 100; v += 10) {
+    const t = document.createElement('div'); t.className = 'tick'; t.style.bottom = yPct(v) + '%'; t.textContent = v; gauge.appendChild(t);
+  }
+  $('tSub').textContent = 'meta ' + S.goal + ' s';
+}
+
+const fmt = (v, d = 0) => isFinite(v) ? v.toFixed(d) : '–';
+function renderTable() {
+  const tb = $('tbody');
+  if (!trials.length) { tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted)">Aún no hay intentos. Cada fonación se registra automáticamente.</td></tr>'; return; }
+  tb.innerHTML = trials.slice().reverse().map(r => `<tr>
+    <td>${r.n}</td><td>${TASKS[r.task].name}</td><td>${r.time.toLocaleTimeString('es-CL')}</td>
+    <td>${fmt(r.dur, 1)}</td><td>${fmt(r.dbMean, 1)}</td><td>${fmt(r.dbMax, 1)}</td><td>${fmt(r.inTarget)}%</td>
+    <td>${fmt(r.f0Mean)}</td><td>${fmt(r.f0Lo)}–${fmt(r.f0Hi)}</td><td>${fmt(r.st, 1)}</td></tr>`).join('');
+}
+function renderStats() {
+  const ts = trials.filter(r => r.task === task);
+  $('sN').textContent = ts.length;
+  $('sBest').textContent = ts.length ? Math.max(...ts.map(r => r.dur)).toFixed(1) + ' s' : '–';
+  $('sDb').textContent = ts.length ? mean(ts.map(r => r.dbMean)).toFixed(1) + ' dB' : '–';
+  if (task === 'asc') { $('sRangeLbl').textContent = 'F0 máx'; const v = ts.map(r => r.f0Hi).filter(isFinite); $('sRange').textContent = v.length ? Math.max(...v).toFixed(0) + ' Hz' : '–'; }
+  else if (task === 'desc') { $('sRangeLbl').textContent = 'F0 mín'; const v = ts.map(r => r.f0Lo).filter(isFinite); $('sRange').textContent = v.length ? Math.min(...v).toFixed(0) + ' Hz' : '–'; }
+  else if (task === 'sost') { $('sRangeLbl').textContent = 'F0 media'; const v = ts.map(r => r.f0Mean).filter(isFinite); $('sRange').textContent = v.length ? mean(v).toFixed(0) + ' Hz' : '–'; }
+  else { $('sRangeLbl').textContent = '% objetivo'; $('sRange').textContent = ts.length ? mean(ts.map(r => r.inTarget)).toFixed(0) + '%' : '–'; }
+}
+
+let flashT = 0;
+function flash(txt) { const f = $('flash'); f.textContent = txt; f.classList.add('show'); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('show'), 2600); }
+
+/* ---------- CSV ---------- */
+function exportCsv() {
+  if (!trials.length) { alert('No hay intentos para exportar.'); return; }
+  const pid = $('pid').value.trim();
+  const head = ['paciente', 'intento', 'tarea', 'fecha', 'hora', 'duracion_s', 'db_medio', 'db_max', 'pct_en_objetivo', 'f0_media_hz', 'f0_p5_hz', 'f0_p95_hz', 'rango_st', 'objetivo_db', 'limite_db', 'offset_calibracion'];
+  const rows = trials.map(r => [pid, r.n, TASKS[r.task].name, r.time.toLocaleDateString('es-CL'), r.time.toLocaleTimeString('es-CL'),
+    fmt(r.dur, 2), fmt(r.dbMean, 1), fmt(r.dbMax, 1), fmt(r.inTarget, 0), fmt(r.f0Mean, 1), fmt(r.f0Lo, 1), fmt(r.f0Hi, 1), fmt(r.st, 1), S.target, S.max, S.offset]);
+  const esc = v => { v = String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '﻿' + [head, ...rows].map(r => r.map(esc).join(';')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const d = new Date();
+  a.download = `vozfuerte_${pid ? pid.replace(/[^\w-]/g, '_') + '_' : ''}${d.toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- UI ---------- */
+function fillSettings() {
+  $('sTarget').value = S.target; $('sMax').value = S.max; $('sMin').value = S.minDb;
+  $('sGoal').value = S.goal; $('sOffset').value = S.offset;
+  drawGaugeStatic();
+}
+function bindNum(id, key) {
+  $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { S[key] = v; save(); fillSettings(); renderStats(); } });
+}
+function renderTasks() {
+  $('tasks').innerHTML = Object.entries(TASKS).map(([k, t]) => `<button class="chip ${k === task ? 'on' : ''}" data-k="${k}">${t.name}</button>`).join('');
+}
+$('tasks').addEventListener('click', e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  if (trial) endTrial(lastVoiced);
+  task = k; renderTasks(); renderStats(); $('live').textContent = TASKS[task].help;
+});
+$('btnMic').addEventListener('click', () => analyser ? stopMic() : startMic());
+$('btnPatient').addEventListener('click', () => {
+  document.body.classList.toggle('patient');
+  $('btnPatient').textContent = document.body.classList.contains('patient') ? '🩺 Modo terapeuta' : '🖥️ Modo paciente';
+});
+$('btnNoise').addEventListener('click', () => startMeasure('noise'));
+$('btnCal').addEventListener('click', () => startMeasure('cal'));
+$('btnCsv').addEventListener('click', exportCsv);
+$('btnUndo').addEventListener('click', () => { if (trials.length) { trials.pop(); renderTable(); renderStats(); } });
+$('btnClear').addEventListener('click', () => { if (trials.length && !confirm('¿Borrar todos los intentos de esta sesión? Exporta el CSV antes si lo necesitas.')) return; trials = []; renderTable(); renderStats(); });
+$('sMic').addEventListener('change', async e => { S.mic = e.target.value; save(); if (analyser) { stopMic(); await startMic(); } });
+bindNum('sTarget', 'target'); bindNum('sMax', 'max'); bindNum('sMin', 'minDb'); bindNum('sGoal', 'goal'); bindNum('sOffset', 'offset');
+window.addEventListener('beforeunload', e => { if (trials.length) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && analyser && 'wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+});
+
+renderTasks(); fillSettings(); renderStats();
+
+// Exponer funciones internas para pruebas automatizadas
+window.__vozfuerte = { yin, get trials() { return trials; } };
+})();
+</script>
+</body>
+</html>
