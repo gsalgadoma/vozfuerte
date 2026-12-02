@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VozFuerte · Feedback visual de voz para terapia de intensidad vocal</title>
+<meta name="author" content="Gabriel Salgado">
 <meta name="description" content="Feedback visual en tiempo real de intensidad (dB), frecuencia fundamental y tiempo de fonación, con registro de sesión estructurado en tareas diarias, jerarquía y progreso.">
 <style>
   :root{
@@ -359,8 +360,9 @@
 <div id="sheet"></div>
 
 <footer>
-  VozFuerte es una herramienta de apoyo clínico para feedback visual en terapia de intensidad vocal (p. ej., programas como LSVT LOUD®). No es un dispositivo médico ni está afiliada a LSVT Global; LSVT LOUD® es marca de su respectivo titular.
-  El audio se procesa solo en este dispositivo: no se graba ni se envía a ningún servidor. Los registros de sesión se guardan únicamente en este navegador.
+  VozFuerte fue diseñado por <b>Gabriel Salgado</b>, fonoaudiólogo, como herramienta de apoyo clínico para la terapia de intensidad vocal.
+  El audio se procesa solo en este dispositivo: no se graba ni se envía a ningún servidor. Los registros se guardan únicamente en este navegador.<br>
+  © 2026 Gabriel Salgado · Licencia <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="license noopener" style="color:var(--accent)">Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)</a>.
 </footer>
 
 <script>
@@ -661,7 +663,7 @@ function render(now, f0m) {
   $('fill').style.height = yPct(dbSm) + '%'; $('fill').style.background = ZCOL[z];
   if (dbSm > peak.v || now - peak.t > 1500) peak = { v: dbSm, t: now };
   $('peak').style.bottom = yPct(peak.v) + '%';
-  setMsg(z, { idle: '¡Piense FUERTE!', low: '⬆ Más fuerte', ok: '✔ ¡Muy bien! Mantén', high: '⚠ Fuerte sin gritar' }[z]);
+  setMsg(z, { idle: '¡Voz FUERTE!', low: '⬆ Más fuerte', ok: '✔ ¡Muy bien! Mantén', high: '⚠ Fuerte sin gritar' }[z]);
   if (f0m) { $('f0').textContent = f0m.toFixed(0) + ' Hz'; $('note').textContent = noteName(f0m); }
   else { $('f0').textContent = '–'; $('note').textContent = ''; }
 

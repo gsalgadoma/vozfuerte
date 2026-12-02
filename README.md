@@ -1,6 +1,6 @@
 # VozFuerte · feedback visual de voz
 
-Web para dar **feedback visual en tiempo real** y **registrar sesiones** de terapia de intensidad vocal (p. ej., programas tipo LSVT LOUD®) con el micrófono del computador, tablet o celular.
+Web para dar **feedback visual en tiempo real** y **registrar sesiones** de terapia de intensidad vocal con el micrófono del computador, tablet o celular.
 
 **Web:** https://gsalgadoma.github.io/vozfuerte/ (requiere GitHub Pages activado: *Settings → Pages → Deploy from a branch → `main` / root*).
 
@@ -39,4 +39,7 @@ Sin calibración los dB son relativos (dBFS + offset). Usa siempre el mismo micr
 ## Datos y privacidad
 El audio se procesa solo en el dispositivo; no se graba ni se envía a ningún servidor. Las sesiones se guardan en el navegador (localStorage); usa *Exportar respaldo (JSON)* para cambiar de equipo.
 
-> Herramienta de apoyo clínico; no es un dispositivo médico ni está afiliada a LSVT Global. LSVT LOUD® es marca de su respectivo titular.
+## Autoría y licencia
+Diseñado por **Gabriel Salgado**, fonoaudiólogo, como herramienta de apoyo clínico.
+
+© 2026 Gabriel Salgado. Esta obra está bajo la licencia [Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es): se puede compartir y adaptar citando al autor, sin fines comerciales y con la misma licencia.
