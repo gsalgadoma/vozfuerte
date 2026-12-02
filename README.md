@@ -24,6 +24,12 @@ Web para dar **feedback visual en tiempo real** y **registrar sesiones** de tera
 
 Cada emisión se registra automáticamente al terminar. Tras cada intento aparece una pregunta de sondeo para el paciente.
 
+## Práctica en casa con reporte al terapeuta
+1. En *Sesión → Enlace de práctica en casa* define código del paciente, tu WhatsApp y/o correo, repeticiones de cada «ah», lecturas de la lista de frases, nivel y minutos de práctica de habla.
+2. *Generar enlace* y envíalo al paciente (botón de WhatsApp o copiar). El enlace lleva la configuración y las frases; no necesita cuenta ni servidor.
+3. El paciente practica paso a paso con feedback. Al terminar ve su reporte, responde esfuerzo percibido y si usó el mismo volumen que en terapia, y lo envía con un toque por **WhatsApp**, **correo** o **compartir archivo (CSV)**.
+4. Su teléfono guarda el historial de prácticas. Para dB comparables, abre el enlace en el teléfono del paciente durante la sesión y calibra ahí.
+
 ## Calibración (recomendada)
 1. *Sesión → Ajustes → Medir ruido* (3 s de silencio): fija el umbral de detección de voz.
 2. *Calibración con sonómetro*: sonómetro y micrófono a la misma distancia de la boca, /a/ estable, ingresar la lectura y calibrar.

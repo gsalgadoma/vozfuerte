@@ -93,6 +93,16 @@
   footer{max-width:1240px;margin:1rem auto 2rem;padding:0 1rem;color:var(--muted);font-size:.8rem;line-height:1.5}
   .legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin:.3rem 0 .5rem}
   .legend i{display:inline-block;width:12px;height:3px;margin-right:.35rem;vertical-align:middle}
+  .homepanel{text-align:center;margin-bottom:1rem}
+  .homepanel .hstep{color:var(--muted);font-size:.95rem}
+  .homepanel .htitle{font-size:clamp(1.6rem,5vw,2.6rem);font-weight:750;margin:.2rem 0}
+  .homepanel .hinstr{font-size:clamp(1.05rem,2.6vw,1.3rem);margin:.3rem auto .6rem;max-width:780px;line-height:1.45}
+  .homepanel .hprog{font-size:1.7rem;font-weight:750;color:var(--accent);margin:.2rem 0 .7rem;font-variant-numeric:tabular-nums}
+  .homepanel .dots{display:flex;gap:6px;justify-content:center;margin-bottom:.6rem;flex-wrap:wrap}
+  .homepanel .dots i{width:14px;height:14px;border-radius:50%;background:var(--panel2);border:1px solid var(--line)}
+  .homepanel .dots i.on{background:var(--ok);border-color:var(--ok)}
+  .homepanel .btn{font-size:1.1rem;padding:.7rem 1.2rem}
+  body.home #btnPatient{display:none}
   /* Modo paciente */
   body.patient .clin{display:none!important}
   body.patient main{max-width:1600px}
@@ -143,6 +153,7 @@
 
   <!-- ===== Escenario de feedback (tareas) ===== -->
   <section id="feedbackView">
+    <div class="card homepanel hidden" id="homePanel"></div>
     <div class="stage">
       <div class="card phrase hidden" id="phraseBox">
         <div class="ptxt" id="phraseTxt"></div>
@@ -216,38 +227,32 @@
       <p class="help">Elige con el paciente frases relevantes para su vida diaria. Se guardan con el paciente y se reutilizan en las sesiones siguientes.</p>
     </div>
 
-    <details class="card" id="settings">
-      <summary>⚙️ Ajustes de feedback y calibración</summary>
-      <div class="grid3" style="margin-top:.8rem">
-        <div class="field"><label for="sTarget">Objetivo mínimo de intensidad (dB)</label><input type="number" id="sTarget" step="1"></div>
-        <div class="field"><label for="sMax">Límite superior / alerta de esfuerzo (dB)</label><input type="number" id="sMax" step="1"></div>
-        <div class="field"><label for="sMin">Umbral de detección de voz (dB)</label><input type="number" id="sMin" step="1"></div>
-        <div class="field"><label for="sGoal">Meta de duración /a/ (s)</label><input type="number" id="sGoal" step="1" min="1"></div>
-        <div class="field"><label for="sOffset">Offset de calibración (dB)</label><input type="number" id="sOffset" step="0.1"></div>
-        <div class="field"><label for="sMic">Micrófono</label><select id="sMic"><option value="">Predeterminado</option></select></div>
+    <div class="card" style="margin-top:1rem">
+      <div class="label">📲 Enlace de práctica en casa</div>
+      <p class="help">El paciente abre este enlace en su teléfono, practica paso a paso con feedback y al terminar te envía el reporte por WhatsApp o correo. Lleva las frases de arriba y tus datos de contacto.</p>
+      <div class="grid3">
+        <div class="field"><label for="hCode">Código del paciente (evita el nombre completo)</label><input id="hCode" placeholder="Ej.: JP-01"></div>
+        <div class="field"><label for="hTel">Tu WhatsApp (con código de país)</label><input id="hTel" inputmode="tel" placeholder="56912345678"></div>
+        <div class="field"><label for="hMail">Tu correo</label><input id="hMail" type="email" placeholder="nombre@correo.cl"></div>
+        <div class="field"><label for="hAh">«Ah» largo (repeticiones)</label><input id="hAh" type="number" min="0" max="15"></div>
+        <div class="field"><label for="hHi">«Ah» agudo (repeticiones)</label><input id="hHi" type="number" min="0" max="15"></div>
+        <div class="field"><label for="hLo">«Ah» grave (repeticiones)</label><input id="hLo" type="number" min="0" max="15"></div>
+        <div class="field"><label for="hFs">Lecturas de la lista de frases</label><input id="hFs" type="number" min="0" max="5"></div>
+        <div class="field"><label for="hLv">Nivel de práctica</label><select id="hLv"></select></div>
+        <div class="field"><label for="hMn">Minutos de lectura / conversación</label><input id="hMn" type="number" min="0" max="30"></div>
+        <div class="field"><label for="hG">Meta del «ah» largo (s)</label><input id="hG" type="number" min="1" max="60"></div>
       </div>
-      <div class="grid3" style="margin-top:.8rem">
-        <div class="card" style="background:var(--panel2)">
-          <b>1 · Ruido ambiente</b>
-          <p class="help">Silencio 3 s. Fija el umbral de detección 10 dB sobre el ruido medido.</p>
-          <button class="btn" id="btnNoise">Medir ruido (3 s)</button>
-          <div class="status" id="noiseOut"></div>
-        </div>
-        <div class="card" style="background:var(--panel2)">
-          <b>2 · Calibración con sonómetro</b>
-          <p class="help">Sonómetro y micrófono a la misma distancia de la boca. El paciente sostiene una /a/ estable: ingresa la lectura y presiona calibrar durante esa fonación.</p>
-          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-            <input type="number" id="refDb" placeholder="Lectura (dB)" style="width:120px;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)">
-            <button class="btn" id="btnCal">Calibrar (3 s)</button>
-          </div>
-          <div class="status" id="calOut"></div>
-        </div>
+      <div class="btns" style="margin-top:.8rem">
+        <button class="btn primary" id="hGen">Generar enlace</button>
+        <button class="btn" id="hCopy">Copiar</button>
+        <button class="btn" id="hSend">Enviar al paciente por WhatsApp</button>
+        <button class="btn" id="hOpen">Abrir</button>
       </div>
-      <p class="help" style="margin-top:.8rem">
-        Sin calibración los dB son <b>relativos</b> (dBFS + offset). Para comparar entre sesiones usa siempre el mismo micrófono y la misma distancia, y recalibra si cambias de equipo.
-        La web pide al navegador desactivar el control automático de ganancia, la supresión de ruido y la cancelación de eco; algunos equipos (sobre todo iOS y Bluetooth) igual aplican procesamiento propio.
-      </p>
-    </details>
+      <div class="field" style="margin-top:.6rem"><input id="hLink" readonly placeholder="El enlace aparecerá aquí"></div>
+      <p class="help">Consejo: abre el enlace en el teléfono del paciente durante la sesión y calibra ahí (<i>Ajustes de feedback y calibración</i>, al final de la página) para que los dB de casa sean comparables con los de la consulta. El enlace contiene el código y las frases; no incluyas datos sensibles en ellas.</p>
+    </div>
+
+
 
     <details class="card">
       <summary>💾 Datos guardados en este dispositivo</summary>
@@ -295,6 +300,58 @@
       </div>
     </div>
   </section>
+
+  <!-- ===== Reporte de práctica en casa ===== -->
+  <section id="homeReport" class="hidden">
+    <div class="card">
+      <div class="label">Reporte de su práctica</div>
+      <div id="hrBody"></div>
+      <div class="field" style="margin-top:.8rem"><label>¿Cuánto esfuerzo sintió? (1 = muy poco · 10 = máximo)</label><div class="seg" id="hrEffort"></div></div>
+      <div class="field" style="margin-top:.8rem"><label>¿Usó el mismo volumen que en la terapia?</label><div class="seg" id="hrSame"></div></div>
+      <div class="field" style="margin-top:.8rem"><label for="hrComment">Comentario para su fonoaudiólogo/a (opcional)</label><textarea id="hrComment" placeholder="Ej.: me costó el ejercicio grave, sentí la garganta cansada…"></textarea></div>
+      <div class="btns" style="margin-top:1rem">
+        <button class="btn primary" id="hrWa">📤 Enviar por WhatsApp</button>
+        <button class="btn" id="hrMail">✉️ Enviar por correo</button>
+        <button class="btn" id="hrShare">📎 Compartir archivo</button>
+        <button class="btn" id="hrNew">🔁 Nueva práctica</button>
+      </div>
+      <details style="margin-top:.8rem"><summary class="status">Ver el texto que se enviará</summary><pre id="hrText" style="white-space:pre-wrap;font-size:.85rem;color:var(--muted)"></pre></details>
+    </div>
+    <div class="card" style="margin-top:1rem"><div class="label">Mis prácticas anteriores</div><div class="tablewrap" id="hrHist"></div></div>
+  </section>
+
+    <details class="card" id="settings">
+      <summary>⚙️ Ajustes de feedback y calibración <span class="status">(terapeuta)</span></summary>
+      <div class="grid3" style="margin-top:.8rem">
+        <div class="field"><label for="sTarget">Objetivo mínimo de intensidad (dB)</label><input type="number" id="sTarget" step="1"></div>
+        <div class="field"><label for="sMax">Límite superior / alerta de esfuerzo (dB)</label><input type="number" id="sMax" step="1"></div>
+        <div class="field"><label for="sMin">Umbral de detección de voz (dB)</label><input type="number" id="sMin" step="1"></div>
+        <div class="field"><label for="sGoal">Meta de duración /a/ (s)</label><input type="number" id="sGoal" step="1" min="1"></div>
+        <div class="field"><label for="sOffset">Offset de calibración (dB)</label><input type="number" id="sOffset" step="0.1"></div>
+        <div class="field"><label for="sMic">Micrófono</label><select id="sMic"><option value="">Predeterminado</option></select></div>
+      </div>
+      <div class="grid3" style="margin-top:.8rem">
+        <div class="card" style="background:var(--panel2)">
+          <b>1 · Ruido ambiente</b>
+          <p class="help">Silencio 3 s. Fija el umbral de detección 10 dB sobre el ruido medido.</p>
+          <button class="btn" id="btnNoise">Medir ruido (3 s)</button>
+          <div class="status" id="noiseOut"></div>
+        </div>
+        <div class="card" style="background:var(--panel2)">
+          <b>2 · Calibración con sonómetro</b>
+          <p class="help">Sonómetro y micrófono a la misma distancia de la boca. El paciente sostiene una /a/ estable: ingresa la lectura y presiona calibrar durante esa fonación.</p>
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <input type="number" id="refDb" placeholder="Lectura (dB)" style="width:120px;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)">
+            <button class="btn" id="btnCal">Calibrar (3 s)</button>
+          </div>
+          <div class="status" id="calOut"></div>
+        </div>
+      </div>
+      <p class="help" style="margin-top:.8rem">
+        Sin calibración los dB son <b>relativos</b> (dBFS + offset). Para comparar entre sesiones usa siempre el mismo micrófono y la misma distancia, y recalibra si cambias de equipo.
+        La web pide al navegador desactivar el control automático de ganancia, la supresión de ruido y la cancelación de eco; algunos equipos (sobre todo iOS y Bluetooth) igual aplican procesamiento propio.
+      </p>
+    </details>
 </main>
 
 <div class="flash" id="flash"></div>
@@ -364,6 +421,11 @@ let DB = { patients: {}, current: { pid: '', n: 1 } };
 try { const d = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (d && d.patients) DB = d; } catch (e) {}
 let saveT = 0;
 const saveDB = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(DKEY, JSON.stringify(DB)); } catch (e) { flash('No se pudo guardar en el navegador (almacenamiento lleno o bloqueado). Exporta un respaldo.'); } }, 200); };
+/* Enlace de práctica en casa: #casa=<config codificada> */
+const b64e = o => { let t = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(c => t += String.fromCharCode(c)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64d = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t), c => c.charCodeAt(0)))); };
+let HOME = null, H = null;
+try { const m = location.hash.match(/casa=([\w-]+)/); if (m) HOME = b64d(m[1]); } catch (e) { alert('El enlace de práctica no es válido. Pida uno nuevo a su fonoaudiólogo/a.'); }
 const pidOf = name => (name || '').trim().toLowerCase() || '_';
 
 function newSession(n) {
@@ -384,7 +446,10 @@ function sess() {
   if (!p.sessions[n]) { p.sessions[n] = newSession(n); saveDB(); }
   return p.sessions[n];
 }
-const phrases = () => patient().phrases.filter(s => s.trim()).slice(0, 10);
+const phrases = () => (HOME ? (HOME.fr || []) : patient().phrases).filter(s => s.trim()).slice(0, 10);
+const cont = () => HOME ? H : sess();                        // contenedor activo: sesión clínica o práctica en casa
+const nSeries = () => HOME ? (HOME.fs || 1) : 5;
+const maxOf = tk => !HOME ? TASKS[tk].max : tk === 'phr' ? phrases().length * nSeries() : tk === 'jer' ? 999 : (HOME[{ ah: 'ah', high: 'hi', low: 'lo' }[tk]] || 0);
 
 /* ================= Audio ================= */
 let task = 'ah', view = 'feedback';
@@ -495,8 +560,8 @@ function endTrial(endT) {
   const dur = (endT - t.start) / 1000;
   const minDur = t.task === 'phr' || t.task === 'jer' || t.task === 'esp' ? 0.3 : 0.5;
   if (dur < minDur || !t.dbs.length) return;
-  const se = sess(), list = se.trials[t.task];
-  if (list.length >= TASKS[t.task].max) { flash(`Ya hay ${TASKS[t.task].max} intentos en ${TASKS[t.task].name}. Borra alguno para seguir registrando.`); return; }
+  const se = cont(), list = se.trials[t.task], mx = maxOf(t.task);
+  if (list.length >= mx) { flash(HOME ? '¡Este ejercicio ya está completo! Toque «Siguiente».' : `Ya hay ${mx} intentos en ${TASKS[t.task].name}. Borra alguno para seguir registrando.`); return; }
   const f0s = t.f0s;
   const rec = {
     at: new Date().toISOString(), dur: +dur.toFixed(2), db: +mean(t.dbs).toFixed(1), dbMax: +Math.max(...t.dbs).toFixed(1),
@@ -514,17 +579,19 @@ function endTrial(endT) {
   else if (t.task === 'high') txt = `Agudo: ${fu(rec.f0Hi, 0, 'Hz')} (${noteName(rec.f0Hi)}) · ${rec.db} dB`;
   else if (t.task === 'low') txt = `Grave: ${fu(rec.f0Lo, 0, 'Hz')} (${noteName(rec.f0Lo)}) · ${rec.db} dB`;
   else txt = `«ah» ${rec.dur.toFixed(1)} s · ${rec.db} dB`;
-  list.push(rec); lastRec = rec; saveDB();
+  list.push(rec); lastRec = rec;
+  if (HOME) { saveHome(); flash(list.length >= mx && t.task !== 'jer' ? '✔ ¡Ejercicio completo! Toque «Siguiente»' : `#${list.length} · ${txt}`); renderHome(); return; }
+  saveDB();
   flash(`#${list.length} · ${txt}`);
   const pr = TASKS[t.task].probes; if (pr.length) $('probe') && ($('probe').textContent = '💬 ' + pr[(list.length - 1) % pr.length]);
   renderTaskPanel(); renderTabs();
 }
 function advancePhrase(step) {
-  const se = sess(), n = phrases().length || 1;
+  const se = cont(), n = phrases().length || 1;
   let k = se.phrPos.rep * n + se.phrPos.idx + step;
-  k = Math.max(0, Math.min(5 * n - 1, k));
+  k = Math.max(0, Math.min(nSeries() * n - 1, k));
   se.phrPos = { idx: k % n, rep: Math.floor(k / n) };
-  saveDB(); renderPhrase();
+  HOME ? saveHome() : saveDB(); renderPhrase();
 }
 
 /* ================= Ruido / calibración ================= */
@@ -559,7 +626,7 @@ const yPct = db => clamp01((db - DB_MIN) / (DB_MAX - DB_MIN)) * 100;
 const zoneOf = db => db < S.minDb ? 'idle' : db < S.target ? 'low' : db <= S.max ? 'ok' : 'high';
 const ZCOL = { idle: '#56657a', low: '#f5a623', ok: '#2ecc71', high: '#e74c3c' };
 function setMsg(z, txt) { const m = $('msg'); m.className = 'msg zone-' + z; m.textContent = txt; }
-const goalOf = tk => tk === 'ah' ? S.goal : (tk === 'high' || tk === 'low') ? 5 : null;
+const goalOf = tk => tk === 'ah' ? (HOME && HOME.g ? HOME.g : S.goal) : (tk === 'high' || tk === 'low') ? 5 : null;
 
 function render(now, f0m) {
   if (view !== 'feedback') return;
@@ -704,8 +771,8 @@ function tbl(head, rows, leftCols = []) {
     rows.slice().reverse().map(r => `<tr>${r.map((v, i) => `<td${c(i)}>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
 }
 function liveStats(su) {
-  const se = sess(), L = $('liveStats'), n = se.trials[task].length, T = TASKS[task];
-  let rows = [['Intentos', `${n}/${T.max}`]];
+  const se = cont(), L = $('liveStats'), n = se.trials[task].length;
+  let rows = [[HOME ? 'Hechos' : 'Intentos', task === 'jer' && HOME ? String(n) : `${n}/${maxOf(task)}`]];
   if (task === 'ah') rows.push(['Récord', se.trials.ah.length ? Math.max(...se.trials.ah.map(r => r.dur)).toFixed(1) + ' s' : '–'], ['Promedio', fmt(su.ah.s, 1) + ' s'], ['dB medio', fmt(su.ah.db, 1)]);
   else if (task === 'high') rows.push(['Más agudo', isFinite(su.hi.max) ? `${fu(su.hi.max, 0, 'Hz')} ${noteName(su.hi.max)}` : '–'], ['Promedio', isFinite(su.hi.hz) ? fmt(su.hi.hz) + ' Hz' : '–']);
   else if (task === 'low') rows.push(['Más grave', isFinite(su.lo.min) ? `${fu(su.lo.min, 0, 'Hz')} ${noteName(su.lo.min)}` : '–'], ['Promedio', isFinite(su.lo.hz) ? fmt(su.lo.hz) + ' Hz' : '–']);
@@ -720,12 +787,12 @@ function liveStats(su) {
 function renderPhrase() {
   const box = $('phraseBox');
   if (task !== 'phr') { box.classList.add('hidden'); return; }
-  const ph = phrases(), se = sess();
+  const ph = phrases(), se = cont();
   box.classList.remove('hidden');
-  if (!ph.length) { $('phraseTxt').textContent = 'Agrega las frases del paciente en la pestaña Sesión'; $('phraseMeta').textContent = ''; return; }
+  if (!ph.length) { $('phraseTxt').textContent = HOME ? 'Lea en voz alta frases que use a diario' : 'Agrega las frases del paciente en la pestaña Sesión'; $('phraseMeta').textContent = ''; return; }
   const pos = se.phrPos; if (pos.idx >= ph.length) pos.idx = 0;
   $('phraseTxt').textContent = ph[pos.idx];
-  $('phraseMeta').textContent = `Frase ${pos.idx + 1}/${ph.length} · Serie ${pos.rep + 1}/5`;
+  $('phraseMeta').textContent = `Frase ${pos.idx + 1}/${ph.length} · Serie ${pos.rep + 1}/${nSeries()}`;
 }
 
 /* ================= Pestañas y vistas ================= */
@@ -745,6 +812,7 @@ function setTab(k) {
   $('feedbackView').classList.toggle('hidden', view !== 'feedback');
   $('sessionView').classList.toggle('hidden', view !== 'session');
   $('summaryView').classList.toggle('hidden', view !== 'summary');
+  $('settings').classList.toggle('hidden', view !== 'session');
   if (view === 'feedback') { task = k; lastRec = null; renderTaskPanel(); renderPhrase(); }
   if (view === 'session') fillSession();
   if (view === 'summary') renderSummary();
@@ -761,6 +829,7 @@ function fillSession() {
   $('fPatient').value = p.name; $('fSess').value = se.n; $('fDate').value = se.date; $('fTime').value = se.time;
   $('fMedLast').value = se.medLast; $('fMedNext').value = se.medNext; $('fDist').value = se.dist;
   $('fPhrases').value = p.phrases.join('\n');
+  fillHomeLink();
   $('patientList').innerHTML = Object.values(DB.patients).filter(x => x.name).map(x => `<option value="${esc(x.name)}">`).join('');
   const pl = planFor(se.n);
   $('plan').innerHTML = `<b>${pl.week ? 'Semana ' + pl.week + ' · sesión ' + se.n + ' de 16' : 'Sesión ' + se.n + ' · mantenimiento'}</b><br>
@@ -926,8 +995,177 @@ $('btnDelPatient').addEventListener('click', () => {
 window.addEventListener('beforeunload', () => { try { localStorage.setItem(DKEY, JSON.stringify(DB)); } catch (e) {} });
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && analyser && 'wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} } });
 
+
+/* ================= Práctica en casa ================= */
+const HKEY = 'vozfuerte.home.v1';
+const HTXT = {
+  ah:   ['«Ah» largo y fuerte', 'Diga «ah» con su voz FUERTE y de buena calidad, el mayor tiempo posible.'],
+  high: ['«Ah» agudo', 'Diga «ah» fuerte y suba hasta su tono más agudo. Sosténgalo 5 segundos.'],
+  low:  ['«Ah» grave', 'Diga «ah» fuerte y baje hasta su tono más grave. Sosténgalo 5 segundos.'],
+  phr:  ['Frases', 'Lea en voz alta cada frase con su voz FUERTE. Cambia sola a la siguiente.'],
+  jer:  ['Práctica de habla', '']
+};
+const homeSteps = () => [['ah', HOME.ah], ['high', HOME.hi], ['low', HOME.lo], ['phr', HOME.fs && phrases().length ? HOME.fs : 0], ['jer', HOME.mn]].filter(x => x[1] > 0).map(x => x[0]);
+function newHome() { return { cfg: HOME, start: new Date().toISOString(), end: null, step: 0, level: HOME.lv || 0, trials: { ah: [], high: [], low: [], phr: [], jer: [], esp: [] }, phrPos: { idx: 0, rep: 0 }, jerStart: null, effort: '', same: '', comment: '' }; }
+function homeStore() { try { return JSON.parse(localStorage.getItem(HKEY) || '{}'); } catch (e) { return {}; } }
+function saveHome() { try { const st = homeStore(); st.cur = H; localStorage.setItem(HKEY, JSON.stringify(st)); } catch (e) {} }
+function loadHome() {
+  const c = homeStore().cur;
+  if (c && c.cfg && c.cfg.p === HOME.p && Date.now() - new Date(c.start).getTime() < 6 * 3600e3) { c.cfg = HOME; return c; }
+  return newHome();
+}
+function homeDone(k) {
+  if (k === 'jer') return H.jerStart && Date.now() - H.jerStart >= HOME.mn * 60000;
+  return H.trials[k].length >= maxOf(k);
+}
+function homeGo(i) {
+  if (trial) endTrial(lastVoiced);
+  const st = homeSteps(); H.step = Math.max(0, Math.min(st.length - 1, i));
+  task = st[H.step]; lastRec = null;
+  if (task === 'jer' && !H.jerStart) H.jerStart = Date.now();
+  saveHome(); renderPhrase(); renderHome();
+}
+function renderHome() {
+  const st = homeSteps(), k = st[H.step], last = H.step === st.length - 1, done = homeDone(k);
+  let prog;
+  if (k === 'jer') {
+    const rem = Math.max(0, HOME.mn * 60 - Math.floor((Date.now() - (H.jerStart || Date.now())) / 1000));
+    prog = rem > 0 ? `⏱ ${Math.floor(rem / 60)}:${String(rem % 60).padStart(2, '0')}` : '✔ ¡Tiempo cumplido!';
+  } else prog = `${Math.min(H.trials[k].length, maxOf(k))} de ${maxOf(k)}${done ? ' ✔' : ''}`;
+  const instr = k === 'jer' ? `Practique <b>${esc(LEVELS[H.level].toLowerCase())}</b> en voz alta con su voz FUERTE durante ${HOME.mn} minutos. Puede leer el diario, un libro o conversar con alguien.` : esc(HTXT[k][1]);
+  $('homePanel').innerHTML = `<div class="dots">${st.map((x, i) => `<i class="${i < H.step || homeDone(x) ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="hstep">Ejercicio ${H.step + 1} de ${st.length}</div>
+    <div class="htitle">${esc(HTXT[k][0])}</div>
+    <div class="hinstr">${instr}</div>
+    <div class="hprog" id="hprog">${prog}</div>
+    <div class="btns" style="justify-content:center">
+      ${analyser ? '' : '<button class="btn primary" id="hMic">🎙️ Comenzar</button>'}
+      ${H.step > 0 ? '<button class="btn" id="hPrev">◀ Anterior</button>' : ''}
+      <button class="btn ${done && analyser ? 'primary' : ''}" id="hNext">${last ? 'Terminar ✔' : 'Siguiente ▶'}</button>
+    </div>`;
+  liveStats(summarize(H));
+  $('sessInfo').textContent = `Práctica en casa · ${HOME.p || ''}`;
+}
+function homeFinish() {
+  if (trial) endTrial(lastVoiced);
+  if (!H.end) H.end = new Date().toISOString();
+  saveHome();
+  view = 'report'; $('feedbackView').classList.add('hidden'); $('homeReport').classList.remove('hidden');
+  if (analyser) stopMic();
+  $('btnMic').classList.add('hidden');
+  renderReport();
+}
+const SAME = ['Sí', 'Más o menos', 'No'];
+function homeText() {
+  const su = summarize(H), d = new Date(H.start), e = H.end ? new Date(H.end) : new Date();
+  const z = v => String(v).padStart(2, '0'), st = homeSteps();
+  const L = [`VozFuerte · Práctica en casa`, `Paciente: ${HOME.p || '–'} · ${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())} (${Math.max(1, Math.round((e - d) / 60000))} min)`];
+  if (st.includes('ah')) L.push(`• «Ah» largo (${su.ah.n}/${HOME.ah}): promedio ${fu(su.ah.s, 1, 's')} (rango ${su.ah.sR}) · ${fu(su.ah.db, 1, 'dB')} (rango ${su.ah.dbR})`);
+  if (st.includes('high')) L.push(`• «Ah» agudo (${su.hi.n}/${HOME.hi}): promedio ${fu(su.hi.hz, 0, 'Hz')} ${noteName(su.hi.hz)} · máximo ${fu(su.hi.max, 0, 'Hz')} ${noteName(su.hi.max)}`);
+  if (st.includes('low')) L.push(`• «Ah» grave (${su.lo.n}/${HOME.lo}): promedio ${fu(su.lo.hz, 0, 'Hz')} ${noteName(su.lo.hz)} · mínimo ${fu(su.lo.min, 0, 'Hz')} ${noteName(su.lo.min)}`);
+  if (st.includes('phr')) L.push(`• Frases (${su.phr.n}/${maxOf('phr')}): ${fu(su.phr.db, 1, 'dB')} (rango ${su.phr.r})`);
+  if (st.includes('jer')) { const j = su.jer[H.level]; L.push(`• ${LEVELS[H.level]} (${HOME.mn} min, ${j.n} enunciados): ${fu(j.db, 1, 'dB')} (rango ${j.r})`); }
+  if (isFinite(su.st)) L.push(`Rango tonal: ${fmt(su.st, 1)} semitonos`);
+  L.push(`Esfuerzo percibido: ${H.effort ? H.effort + '/10' : '–'} · Mismo volumen que en terapia: ${H.same !== '' ? SAME[H.same] : '–'}`);
+  if (H.comment.trim()) L.push(`Comentario: ${H.comment.trim()}`);
+  L.push(`(dB ${HOME.cal ? 'calibrados en consulta' : 'relativos a este teléfono'})`);
+  return L.join('\n');
+}
+function renderReport() {
+  const su = summarize(H), st = homeSteps(), items = [];
+  if (st.includes('ah')) items.push(['«Ah» largo · promedio', fu(su.ah.s, 1, 's')], ['«Ah» largo · intensidad', fu(su.ah.db, 1, 'dB')]);
+  if (st.includes('high')) items.push(['Tono más agudo', `${fu(su.hi.max, 0, 'Hz')} <span class="note">${noteName(su.hi.max)}</span>`]);
+  if (st.includes('low')) items.push(['Tono más grave', `${fu(su.lo.min, 0, 'Hz')} <span class="note">${noteName(su.lo.min)}</span>`]);
+  if (st.includes('phr')) items.push(['Frases · intensidad', fu(su.phr.db, 1, 'dB')]);
+  if (st.includes('jer')) items.push([LEVELS[H.level], fu(su.jer[H.level].db, 1, 'dB')]);
+  $('hrBody').innerHTML = '<p class="help">¡Buen trabajo! Responda las dos preguntas y envíe el reporte a su fonoaudiólogo/a.</p>' + sumBoxes(items);
+  $('hrEffort').innerHTML = [1,2,3,4,5,6,7,8,9,10].map(v => `<button data-v="${v}" class="${H.effort === v ? 'on' : ''}">${v}</button>`).join('');
+  $('hrSame').innerHTML = SAME.map((v, i) => `<button data-v="${i}" class="${H.same === i ? 'on' : ''}">${v}</button>`).join('');
+  $('hrComment').value = H.comment;
+  $('hrText').textContent = homeText();
+  $('hrWa').classList.toggle('hidden', !HOME.t); $('hrMail').classList.toggle('hidden', !HOME.m);
+  const hist = (homeStore().hist || []).slice().reverse();
+  $('hrHist').innerHTML = hist.length ? tbl(['Fecha', '«Ah» s', '«Ah» dB', 'Agudo Hz', 'Grave Hz', 'Frases dB', 'Esfuerzo'],
+    hist.map(h => [new Date(h.start).toLocaleDateString('es-CL'), fmt(h.ah, 1), fmt(h.db, 1), fmt(h.hi), fmt(h.lo), fmt(h.phr, 1), h.effort || '–']).reverse()) : '<p class="help">Aquí aparecerán sus prácticas enviadas.</p>';
+}
+function homeArchive() {
+  try {
+    const st = homeStore(), su = summarize(H); st.hist = st.hist || [];
+    if (!st.hist.some(h => h.start === H.start)) st.hist.push({ start: H.start, ah: su.ah.s, db: su.ah.db, hi: su.hi.max, lo: su.lo.min, phr: su.phr.db, effort: H.effort });
+    else st.hist = st.hist.map(h => h.start === H.start ? Object.assign(h, { effort: H.effort }) : h);
+    st.hist = st.hist.slice(-60); st.cur = H; localStorage.setItem(HKEY, JSON.stringify(st));
+  } catch (e) {}
+}
+function homeCsv() {
+  const head = ['paciente', 'inicio', 'ejercicio', 'intento', 'segundos', 'db_medio', 'db_max', 'f0_media_hz', 'f0_p5_hz', 'f0_p95_hz', 'frase', 'esfuerzo', 'mismo_volumen', 'comentario'];
+  const rows = [], N = { ah: '«Ah» largo', high: '«Ah» agudo', low: '«Ah» grave', phr: 'Frases', jer: 'Práctica de habla' };
+  homeSteps().forEach(k => H.trials[k].forEach((r, i) => rows.push([HOME.p, H.start, N[k], i + 1, fmt(r.dur, 2), fmt(r.db, 1), fmt(r.dbMax, 1), fmt(r.f0, 1), fmt(r.f0Lo, 1), fmt(r.f0Hi, 1), r.text || '', H.effort, H.same !== '' ? SAME[H.same] : '', H.comment])));
+  const e = v => { v = String(v ?? ''); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  return '\ufeff' + [head, ...rows].map(r => r.map(e).join(';')).join('\n');
+}
+function initHome() {
+  document.body.classList.add('home', 'patient');
+  document.title = 'VozFuerte · Práctica en casa';
+  H = loadHome();
+  $('homePanel').classList.remove('hidden');
+  $('settings').classList.remove('hidden');
+  if (!homeSteps().length) { $('homePanel').innerHTML = '<div class="hinstr">Este enlace no tiene ejercicios configurados. Pida uno nuevo a su fonoaudiólogo/a.</div>'; return; }
+  view = 'feedback';
+  $('homePanel').addEventListener('click', async e => {
+    const id = e.target.id;
+    if (id === 'hMic') { await startMic(); renderHome(); }
+    else if (id === 'hPrev') homeGo(H.step - 1);
+    else if (id === 'hNext') { H.step === homeSteps().length - 1 ? homeFinish() : homeGo(H.step + 1); }
+  });
+  setInterval(() => { if (view === 'feedback' && task === 'jer') { const k = $('hprog'); if (k) renderHome(); } }, 1000);
+  $('hrEffort').addEventListener('click', e => { const v = e.target.dataset.v; if (v) { H.effort = Number(v); saveHome(); renderReport(); } });
+  $('hrSame').addEventListener('click', e => { const v = e.target.dataset.v; if (v != null) { H.same = Number(v); saveHome(); renderReport(); } });
+  $('hrComment').addEventListener('input', e => { H.comment = e.target.value; saveHome(); $('hrText').textContent = homeText(); });
+  const ask = () => (H.effort === '' && !confirm('No respondió cuánto esfuerzo sintió. ¿Enviar de todos modos?')) ? false : (homeArchive(), true);
+  $('hrWa').addEventListener('click', () => { if (ask()) window.open(`https://wa.me/${HOME.t}?text=${encodeURIComponent(homeText())}`, '_blank'); });
+  $('hrMail').addEventListener('click', () => { if (ask()) location.href = `mailto:${HOME.m}?subject=${encodeURIComponent('VozFuerte · práctica en casa · ' + (HOME.p || '') + ' · ' + new Date(H.start).toLocaleDateString('es-CL'))}&body=${encodeURIComponent(homeText())}`; });
+  $('hrShare').addEventListener('click', async () => {
+    if (!ask()) return;
+    const name = `vozfuerte_casa_${safe(HOME.p)}_${H.start.slice(0, 10)}.csv`;
+    try {
+      const f = new File([homeCsv()], name, { type: 'text/csv' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'VozFuerte · práctica en casa', text: homeText() }); return; }
+    } catch (e) { if (e.name === 'AbortError') return; }
+    download(homeCsv(), name, 'text/csv;charset=utf-8');
+  });
+  $('hrNew').addEventListener('click', () => { homeArchive(); H = newHome(); saveHome(); $('homeReport').classList.add('hidden'); $('feedbackView').classList.remove('hidden'); $('btnMic').classList.remove('hidden'); view = 'feedback'; homeGo(0); });
+  if (H.end) homeFinish(); else homeGo(H.step);
+}
+
+/* Generador del enlace (vista terapeuta) */
+function fillHomeLink() {
+  const p = patient(), c = p.homeCfg || {}, se = sess();
+  $('hCode').value = c.p ?? ''; $('hTel').value = c.t ?? (S.tel || ''); $('hMail').value = c.m ?? (S.mail || '');
+  $('hAh').value = c.ah ?? 6; $('hHi').value = c.hi ?? 6; $('hLo').value = c.lo ?? 6; $('hFs').value = c.fs ?? 1;
+  $('hLv').innerHTML = LEVELS.map((l, i) => `<option value="${i}">${esc(l)}</option>`).join(''); $('hLv').value = c.lv ?? se.level;
+  $('hMn').value = c.mn ?? 5; $('hG').value = c.g ?? S.goal; $('hLink').value = '';
+}
+function buildHomeLink() {
+  const n = (id, lo, hi) => Math.max(lo, Math.min(hi, parseInt($(id).value, 10) || 0));
+  const cfg = { p: $('hCode').value.trim().slice(0, 30), t: $('hTel').value.replace(/\D/g, ''), m: $('hMail').value.trim(),
+    ah: n('hAh', 0, 15), hi: n('hHi', 0, 15), lo: n('hLo', 0, 15), fs: n('hFs', 0, 5), lv: n('hLv', 0, 3), mn: n('hMn', 0, 30), g: n('hG', 1, 60), fr: phrases(), cal: S.offset !== DEF.offset };
+  if (!cfg.t && !cfg.m) { alert('Ingresa tu WhatsApp o tu correo para que el paciente pueda enviarte el reporte.'); return null; }
+  if (!cfg.p) { alert('Ingresa un código para el paciente.'); return null; }
+  patient().homeCfg = cfg; S.tel = cfg.t; S.mail = cfg.m; saveS(); saveDB();
+  const url = location.origin + location.pathname + '#casa=' + b64e(cfg);
+  $('hLink').value = url; return url;
+}
+
 /* ================= Inicio ================= */
-fillSettings(); headerInfo(); setTab('ah');
+fillSettings();
+if (HOME) initHome();
+else {
+  headerInfo(); setTab('ah');
+  $('hGen').addEventListener('click', buildHomeLink);
+  $('hCopy').addEventListener('click', async () => { const u = $('hLink').value || buildHomeLink(); if (!u) return; try { await navigator.clipboard.writeText(u); flash('Enlace copiado'); } catch (e) { $('hLink').select(); } });
+  $('hSend').addEventListener('click', () => { const u = $('hLink').value || buildHomeLink(); if (u) window.open('https://wa.me/?text=' + encodeURIComponent('Hola, este es tu enlace para practicar la voz en casa con VozFuerte. Ábrelo en tu teléfono y, al terminar, envíame el reporte:\n' + u), '_blank'); });
+  $('hOpen').addEventListener('click', () => { const u = $('hLink').value || buildHomeLink(); if (u) window.open(u, '_blank'); });
+}
 window.__vozfuerte = { yin, get db() { return DB; }, summarize: () => summarize(sess()) };
 })();
 </script>
