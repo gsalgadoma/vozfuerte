@@ -244,12 +244,13 @@
       </div>
       <div class="btns" style="margin-top:.8rem">
         <button class="btn primary" id="hGen">Generar enlace</button>
+        <button class="btn" id="hShort">✂️ Acortar</button>
         <button class="btn" id="hCopy">Copiar</button>
         <button class="btn" id="hSend">Enviar al paciente por WhatsApp</button>
         <button class="btn" id="hOpen">Abrir</button>
       </div>
-      <div class="field" style="margin-top:.6rem"><input id="hLink" readonly placeholder="El enlace aparecerá aquí"></div>
-      <p class="help">Consejo: abre el enlace en el teléfono del paciente durante la sesión y calibra ahí (<i>Ajustes de feedback y calibración</i>, al final de la página) para que los dB de casa sean comparables con los de la consulta. El enlace contiene el código y las frases; no incluyas datos sensibles en ellas.</p>
+      <div class="field" style="margin-top:.6rem"><input id="hLink" readonly placeholder="El enlace aparecerá aquí"><span class="status" id="hLen"></span></div>
+      <p class="help">Consejo: abre el enlace en el teléfono del paciente durante la sesión y calibra ahí (<i>Ajustes de feedback y calibración</i>, al final de la página) para que los dB de casa sean comparables con los de la consulta. El enlace contiene el código y las frases (también al acortarlo, el servicio is.gd las recibe): usa un código y no incluyas datos sensibles en las frases.</p>
     </div>
 
 
@@ -425,7 +426,32 @@ const saveDB = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { loc
 const b64e = o => { let t = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(c => t += String.fromCharCode(c)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const b64d = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t), c => c.charCodeAt(0)))); };
 let HOME = null, H = null;
-try { const m = location.hash.match(/casa=([\w-]+)/); if (m) HOME = b64d(m[1]); } catch (e) { alert('El enlace de práctica no es válido. Pida uno nuevo a su fonoaudiólogo/a.'); }
+/* Formato compacto: arreglo [v, código, tel, correo, ah, agudo, grave, series, nivel, min, meta, cal, ...frases] comprimido (deflate) en base64url */
+const u8b64 = u => { let t = ''; u.forEach(c => t += String.fromCharCode(c)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64u8 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+async function zip(str, mode) {
+  const cs = new (mode === 'c' ? CompressionStream : DecompressionStream)('deflate-raw');
+  const out = new Response(new Blob([str]).stream().pipeThrough(cs));
+  return new Uint8Array(await out.arrayBuffer());
+}
+const cfgToArr = c => [1, c.p, c.t, c.m, c.ah, c.hi, c.lo, c.fs, c.lv, c.mn, c.g, c.cal ? 1 : 0, ...(c.fr || [])];
+const arrToCfg = a => ({ p: a[1], t: a[2], m: a[3], ah: a[4], hi: a[5], lo: a[6], fs: a[7], lv: a[8], mn: a[9], g: a[10], cal: !!a[11], fr: a.slice(12) });
+async function encodeCfg(c) {
+  const json = JSON.stringify(cfgToArr(c));
+  let best = 'a=' + u8b64(new TextEncoder().encode(json));
+  try { if (window.CompressionStream) { const z = 'c=' + u8b64(await zip(json, 'c')); if (z.length < best.length) best = z; } } catch (e) {}
+  return best;
+}
+async function decodeHash() {
+  const h = location.hash;
+  let m = h.match(/[#&]c=([\w-]+)/);
+  if (m) { const u = await zip(b64u8(m[1]), 'd'); return arrToCfg(JSON.parse(new TextDecoder().decode(u))); }
+  m = h.match(/[#&]a=([\w-]+)/);
+  if (m) return arrToCfg(JSON.parse(new TextDecoder().decode(b64u8(m[1]))));
+  m = h.match(/casa=([\w-]+)/);           // formato anterior
+  if (m) return b64d(m[1]);
+  return null;
+}
 const pidOf = name => (name || '').trim().toLowerCase() || '_';
 
 function newSession(n) {
@@ -1145,27 +1171,51 @@ function fillHomeLink() {
   $('hLv').innerHTML = LEVELS.map((l, i) => `<option value="${i}">${esc(l)}</option>`).join(''); $('hLv').value = c.lv ?? se.level;
   $('hMn').value = c.mn ?? 5; $('hG').value = c.g ?? S.goal; $('hLink').value = '';
 }
-function buildHomeLink() {
+async function buildHomeLink() {
   const n = (id, lo, hi) => Math.max(lo, Math.min(hi, parseInt($(id).value, 10) || 0));
   const cfg = { p: $('hCode').value.trim().slice(0, 30), t: $('hTel').value.replace(/\D/g, ''), m: $('hMail').value.trim(),
     ah: n('hAh', 0, 15), hi: n('hHi', 0, 15), lo: n('hLo', 0, 15), fs: n('hFs', 0, 5), lv: n('hLv', 0, 3), mn: n('hMn', 0, 30), g: n('hG', 1, 60), fr: phrases(), cal: S.offset !== DEF.offset };
   if (!cfg.t && !cfg.m) { alert('Ingresa tu WhatsApp o tu correo para que el paciente pueda enviarte el reporte.'); return null; }
   if (!cfg.p) { alert('Ingresa un código para el paciente.'); return null; }
   patient().homeCfg = cfg; S.tel = cfg.t; S.mail = cfg.m; saveS(); saveDB();
-  const url = location.origin + location.pathname + '#casa=' + b64e(cfg);
-  $('hLink').value = url; return url;
+  const url = location.origin + location.pathname + '#' + await encodeCfg(cfg);
+  $('hLink').value = url; $('hLen').textContent = `${url.length} caracteres`; return url;
 }
 
 /* ================= Inicio ================= */
 fillSettings();
-if (HOME) initHome();
-else {
+(async () => {
+  try { HOME = await decodeHash(); } catch (e) { HOME = null; alert('El enlace de práctica no es válido o este navegador es muy antiguo. Pida uno nuevo a su fonoaudiólogo/a o actualice el navegador.'); }
+  if (HOME) { initHome(); return; }
   headerInfo(); setTab('ah');
+  const link = async () => $('hLink').value || await buildHomeLink();
+  ['hCode', 'hTel', 'hMail', 'hAh', 'hHi', 'hLo', 'hFs', 'hLv', 'hMn', 'hG'].forEach(id => $(id).addEventListener('change', () => { $('hLink').value = ''; $('hLen').textContent = ''; }));
   $('hGen').addEventListener('click', buildHomeLink);
-  $('hCopy').addEventListener('click', async () => { const u = $('hLink').value || buildHomeLink(); if (!u) return; try { await navigator.clipboard.writeText(u); flash('Enlace copiado'); } catch (e) { $('hLink').select(); } });
-  $('hSend').addEventListener('click', () => { const u = $('hLink').value || buildHomeLink(); if (u) window.open('https://wa.me/?text=' + encodeURIComponent('Hola, este es tu enlace para practicar la voz en casa con VozFuerte. Ábrelo en tu teléfono y, al terminar, envíame el reporte:\n' + u), '_blank'); });
-  $('hOpen').addEventListener('click', () => { const u = $('hLink').value || buildHomeLink(); if (u) window.open(u, '_blank'); });
-}
+  $('hCopy').addEventListener('click', async () => { const u = await link(); if (!u) return; try { await navigator.clipboard.writeText(u); flash('Enlace copiado'); } catch (e) { $('hLink').select(); } });
+  $('hSend').addEventListener('click', async () => {
+    const u = await link(); if (!u) return;
+    window.open('https://wa.me/?text=' + encodeURIComponent('Hola 👋 Te dejo tu práctica de voz para hacer en casa. Ábrela en tu teléfono y, al terminar, envíame el reporte con el botón verde:\n' + u), '_blank');
+  });
+  $('hOpen').addEventListener('click', async () => { const u = await link(); if (u) window.open(u, '_blank'); });
+  $('hShort').addEventListener('click', async () => {
+    const u = await link(); if (!u) return;
+    if (/^https:\/\/is\.gd\//.test(u)) { flash('El enlace ya está acortado'); return; }
+    if (!/^https:/.test(u)) { alert('Solo se pueden acortar enlaces de la web publicada (https).'); return; }
+    $('hShort').disabled = true; $('hShort').textContent = 'Acortando…';
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch('https://is.gd/create.php?format=json&url=' + encodeURIComponent(u), { signal: ctl.signal });
+      const j = await r.json();
+      if (!j.shorturl) throw new Error(j.errormessage || 'sin respuesta');
+      $('hLink').value = j.shorturl; $('hLen').textContent = `${j.shorturl.length} caracteres · enlace acortado`; flash('Enlace acortado');
+    } catch (e) {
+      if (confirm('No se pudo acortar automáticamente. ¿Abrir is.gd en otra pestaña para acortarlo allí? (el enlace largo ya está copiado)')) {
+        try { await navigator.clipboard.writeText(u); } catch (er) {}
+        window.open('https://is.gd/', '_blank');
+      }
+    } finally { $('hShort').disabled = false; $('hShort').textContent = '✂️ Acortar'; }
+  });
+})();
 window.__vozfuerte = { yin, get db() { return DB; }, summarize: () => summarize(sess()) };
 })();
 </script>
