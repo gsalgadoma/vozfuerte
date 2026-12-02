@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VozFuerte · Feedback visual de intensidad, frecuencia y tiempo de fonación</title>
-<meta name="description" content="Feedback visual en tiempo real de intensidad (dB), frecuencia fundamental y tiempo máximo de fonación para terapia de intensidad vocal.">
+<title>VozFuerte · Feedback visual de voz para terapia de intensidad vocal</title>
+<meta name="description" content="Feedback visual en tiempo real de intensidad (dB), frecuencia fundamental y tiempo de fonación, con registro de sesión estructurado en tareas diarias, jerarquía y progreso.">
 <style>
   :root{
     --bg:#0f1419; --panel:#182029; --panel2:#1f2933; --line:#2c3a47; --text:#e8eef3; --muted:#8fa1b2;
@@ -12,25 +12,31 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  button,select,input{font:inherit}
-  header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.8rem 1rem;border-bottom:1px solid var(--line)}
-  header h1{font-size:1.15rem;margin:0;font-weight:650;letter-spacing:.2px}
+  button,select,input,textarea{font:inherit}
+  header{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;padding:.7rem 1rem;border-bottom:1px solid var(--line)}
+  header h1{font-size:1.15rem;margin:0;font-weight:650}
   header h1 small{color:var(--muted);font-weight:400;font-size:.85rem;margin-left:.4rem}
-  .btns{display:flex;gap:.5rem;flex-wrap:wrap}
-  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.55rem .9rem;cursor:pointer}
+  .sessinfo{color:var(--muted);font-size:.85rem}
+  .btns{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:.5rem .85rem;cursor:pointer}
   .btn:hover{border-color:var(--accent)}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:650}
+  .btn.small{padding:.3rem .6rem;font-size:.85rem}
   .btn.danger{border-color:#6b2b2b}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
-  main{max-width:1200px;margin:0 auto;padding:1rem}
-  .tasks{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
-  .chip{padding:.5rem .9rem;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
-  .chip.on{background:var(--text);color:var(--bg);font-weight:650}
-  .stage{display:grid;grid-template-columns:120px 1fr 1fr;gap:1rem}
+  main{max-width:1240px;margin:0 auto;padding:1rem}
+  nav.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem}
+  .tab{padding:.5rem .85rem;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font-size:.92rem}
+  .tab.on{background:var(--text);color:var(--bg);font-weight:650}
+  .tab .cnt{opacity:.65;font-size:.8em;margin-left:.3em}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:1rem}
-  .label{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
-  /* Medidor vertical */
-  .gauge{position:relative;height:100%;min-height:340px;border-radius:14px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+  .label{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+  .hidden{display:none!important}
+  /* Escenario de feedback */
+  .stage{display:grid;grid-template-columns:120px 1fr 1fr;gap:1rem}
+  .phrase{grid-column:1 / -1;text-align:center;padding:1rem}
+  .phrase .ptxt{font-size:clamp(1.8rem,5vw,3.4rem);font-weight:750;line-height:1.15}
+  .phrase .pmeta{color:var(--muted);margin-top:.4rem;display:flex;gap:.5rem;justify-content:center;align-items:center;flex-wrap:wrap}
+  .gauge{position:relative;height:100%;min-height:330px;border-radius:14px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
   .gauge .band{position:absolute;left:0;right:0;background:rgba(46,204,113,.16);border-top:2px dashed var(--ok);border-bottom:2px dashed var(--ok)}
   .gauge .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--idle);transition:background .15s}
   .gauge .peak{position:absolute;left:0;right:0;height:3px;background:#fff;opacity:.8}
@@ -49,35 +55,54 @@
   .ring .bg{stroke:var(--panel2)} .ring .fg{stroke:var(--accent);stroke-linecap:round;transition:stroke .2s}
   .ring text{fill:var(--text);font-weight:750;font-size:30px;font-variant-numeric:tabular-nums}
   .ring .sub{fill:var(--muted);font-size:12px;font-weight:500}
-  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem .8rem;font-size:.95rem}
+  .stats{display:grid;grid-template-columns:auto auto;gap:.35rem .8rem;font-size:.95rem;align-content:start}
   .stats b{font-variant-numeric:tabular-nums}
   .charts{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}
-  canvas.chart{width:100%;height:190px;display:block;border-radius:10px;background:var(--panel2)}
-  .flash{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);padding:.7rem 1.1rem;border-radius:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+  canvas.chart{width:100%;height:180px;display:block;border-radius:10px;background:var(--panel2)}
+  canvas.prog{width:100%;height:200px;display:block;border-radius:10px;background:var(--panel2)}
+  .flash{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);padding:.7rem 1.1rem;border-radius:12px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;max-width:92vw;text-align:center}
   .flash.show{opacity:1}
-  table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
-  th,td{padding:.45rem .5rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-  th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
-  th{color:var(--muted);font-weight:500}
-  .tablewrap{overflow-x:auto}
+  .probe{margin-top:.6rem;padding:.6rem .8rem;border-left:3px solid var(--accent);background:var(--panel2);border-radius:6px;font-size:.95rem}
+  /* Panel de tarea */
+  .taskpanel{margin-top:1rem}
   .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+  table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+  th,td{padding:.4rem .5rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th.l,td.l{text-align:left;white-space:normal}
+  th{color:var(--muted);font-weight:500}
+  .tablewrap{overflow-x:auto;max-height:360px;overflow-y:auto}
+  .sumbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.6rem 0}
+  .sum{background:var(--panel2);border-radius:10px;padding:.6rem .7rem}
+  .sum .v{font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .sum .k{font-size:.78rem;color:var(--muted)}
+  .field label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.25rem}
+  .field input,.field select,.field textarea{width:100%;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+  .field textarea{min-height:70px;resize:vertical}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+  .seg button{background:var(--panel2);color:var(--text);border:0;border-right:1px solid var(--line);padding:.45rem .7rem;cursor:pointer;font-size:.9rem}
+  .seg button:last-child{border-right:0}
+  .seg button.on{background:var(--accent);color:#06121f;font-weight:650}
+  .phrgrid td.on{outline:2px solid var(--accent);outline-offset:-2px}
+  .help{font-size:.85rem;color:var(--muted);line-height:1.45}
+  .plan{background:var(--panel2);border-radius:12px;padding:.8rem 1rem;line-height:1.5;font-size:.93rem}
+  .plan b{color:var(--text)}
   details{margin-top:1rem}
   summary{cursor:pointer;font-weight:650;padding:.3rem 0}
-  .grid-set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem;margin-top:.8rem}
-  .field label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:.25rem}
-  .field input,.field select{width:100%;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
-  .help{font-size:.82rem;color:var(--muted);line-height:1.45}
   .status{font-size:.85rem;color:var(--muted)}
-  footer{max-width:1200px;margin:1rem auto 2rem;padding:0 1rem;color:var(--muted);font-size:.8rem;line-height:1.5}
-  /* Modo paciente: sólo el feedback, en grande */
+  footer{max-width:1240px;margin:1rem auto 2rem;padding:0 1rem;color:var(--muted);font-size:.8rem;line-height:1.5}
+  .legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin:.3rem 0 .5rem}
+  .legend i{display:inline-block;width:12px;height:3px;margin-right:.35rem;vertical-align:middle}
+  /* Modo paciente */
   body.patient .clin{display:none!important}
   body.patient main{max-width:1600px}
   body.patient .stage{grid-template-columns:150px 1.4fr 1fr}
-  body.patient .timerwrap{flex-direction:column;align-items:flex-start}
-  body.patient .gauge{min-height:62vh}
+  body.patient .gauge{min-height:60vh}
   body.patient .big{font-size:clamp(4.5rem,14vw,10rem)}
   body.patient .msg{font-size:clamp(2rem,5vw,3.4rem)}
   body.patient .ring{width:220px;height:220px}
+  body.patient .timerwrap{flex-direction:column;align-items:flex-start}
+  body.patient .phrase .ptxt{font-size:clamp(2.4rem,7vw,5rem)}
   @media (max-width:860px){
     .stage{grid-template-columns:90px 1fr}
     .stage > .col:last-child{grid-column:1 / -1}
@@ -85,11 +110,28 @@
     body.patient .stage{grid-template-columns:100px 1fr}
     body.patient .timerwrap{flex-direction:row}
   }
+  /* Hoja imprimible */
+  #sheet{display:none}
+  @media print{
+    body{background:#fff;color:#000}
+    body > *:not(#sheet){display:none!important}
+    #sheet{display:block;font-size:11pt;color:#000}
+    #sheet h2{font-size:15pt;margin:0 0 .3rem}
+    #sheet h3{font-size:12pt;margin:1rem 0 .3rem;border-bottom:1px solid #999}
+    #sheet table{font-size:10pt;color:#000}
+    #sheet th,#sheet td{border:1px solid #bbb;color:#000;padding:3px 6px}
+    #sheet .meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 1rem}
+    #sheet th:first-child,#sheet td:first-child{text-align:left;white-space:normal}
+    @page{margin:14mm}
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>VozFuerte <small>feedback visual de voz</small></h1>
+  <div>
+    <h1>VozFuerte <small>feedback visual de voz</small></h1>
+    <div class="sessinfo" id="sessInfo"></div>
+  </div>
   <div class="btns">
     <button class="btn primary" id="btnMic">🎙️ Iniciar micrófono</button>
     <button class="btn" id="btnPatient">🖥️ Modo paciente</button>
@@ -97,213 +139,300 @@
 </header>
 
 <main>
-  <div class="tasks clin" id="tasks"></div>
+  <nav class="tabs clin" id="tabs"></nav>
 
-  <section class="stage">
-    <div class="gauge" id="gauge" aria-label="Medidor de intensidad">
-      <div class="band" id="band"></div>
-      <div class="fill" id="fill"></div>
-      <div class="peak" id="peak"></div>
-    </div>
-
-    <div class="card col">
-      <div>
-        <div class="label">Intensidad</div>
-        <div class="big"><span id="db">--</span><span class="unit">dB</span></div>
-        <div class="msg zone-idle" id="msg">Presiona «Iniciar micrófono»</div>
-      </div>
-      <div>
-        <div class="label">Frecuencia fundamental (F0)</div>
-        <div class="f0line"><span class="f0big" id="f0">--</span><span class="note" id="note"></span></div>
-      </div>
-    </div>
-
-    <div class="card col">
-      <div class="label">Tiempo de fonación</div>
-      <div class="timerwrap">
-        <svg class="ring" viewBox="0 0 150 150" aria-label="Tiempo de fonación">
-          <circle class="bg" cx="75" cy="75" r="62"/>
-          <circle class="fg" id="ringFg" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" stroke-dasharray="389.6" stroke-dashoffset="389.6"/>
-          <text id="tTxt" x="75" y="80" text-anchor="middle">0.0</text>
-          <text class="sub" id="tSub" x="75" y="102" text-anchor="middle">meta 15 s</text>
-        </svg>
-        <div class="stats">
-          <span>Récord</span><b id="sBest">–</b>
-          <span>Intentos</span><b id="sN">0</b>
-          <span>dB medio</span><b id="sDb">–</b>
-          <span id="sRangeLbl">F0 rango</span><b id="sRange">–</b>
+  <!-- ===== Escenario de feedback (tareas) ===== -->
+  <section id="feedbackView">
+    <div class="stage">
+      <div class="card phrase hidden" id="phraseBox">
+        <div class="ptxt" id="phraseTxt"></div>
+        <div class="pmeta clin">
+          <span id="phraseMeta"></span>
+          <button class="btn small" id="phrPrev">◀ Anterior</button>
+          <button class="btn small" id="phrNext">Siguiente ▶</button>
         </div>
       </div>
-      <div class="help clin" id="live">Tarea: vocal /a/ sostenida, fuerte y con buena calidad, el mayor tiempo posible.</div>
+      <div class="gauge" id="gauge" aria-label="Medidor de intensidad">
+        <div class="band" id="band"></div>
+        <div class="fill" id="fill"></div>
+        <div class="peak" id="peak"></div>
+      </div>
+      <div class="card col">
+        <div>
+          <div class="label">Intensidad</div>
+          <div class="big"><span id="db">--</span><span class="unit">dB</span></div>
+          <div class="msg zone-idle" id="msg">Presiona «Iniciar micrófono»</div>
+        </div>
+        <div>
+          <div class="label">Frecuencia fundamental (F0)</div>
+          <div class="f0line"><span class="f0big" id="f0">–</span><span class="note" id="note"></span></div>
+        </div>
+      </div>
+      <div class="card col">
+        <div class="label" id="timerLbl">Tiempo de fonación</div>
+        <div class="timerwrap">
+          <svg class="ring" viewBox="0 0 150 150" aria-label="Tiempo de fonación">
+            <circle class="bg" cx="75" cy="75" r="62"/>
+            <circle class="fg" id="ringFg" cx="75" cy="75" r="62" transform="rotate(-90 75 75)" stroke-dasharray="389.6" stroke-dashoffset="389.6"/>
+            <text id="tTxt" x="75" y="80" text-anchor="middle">0.0</text>
+            <text class="sub" id="tSub" x="75" y="102" text-anchor="middle">meta 15 s</text>
+          </svg>
+          <div class="stats" id="liveStats"></div>
+        </div>
+        <div class="help clin" id="live"></div>
+      </div>
     </div>
+
+    <section class="charts">
+      <div class="card"><div class="label">Intensidad últimos 10 s (banda verde = objetivo)</div><canvas class="chart" id="cDb"></canvas></div>
+      <div class="card"><div class="label">F0 últimos 10 s (escala logarítmica)</div><canvas class="chart" id="cF0"></canvas></div>
+    </section>
+
+    <section class="card taskpanel clin" id="taskPanel"></section>
   </section>
 
-  <section class="charts">
-    <div class="card"><div class="label">Intensidad últimos 10 s (banda verde = objetivo)</div><canvas class="chart" id="cDb"></canvas></div>
-    <div class="card"><div class="label">F0 últimos 10 s (escala logarítmica)</div><canvas class="chart" id="cF0"></canvas></div>
-  </section>
+  <!-- ===== Sesión ===== -->
+  <section id="sessionView" class="hidden">
+    <div class="card">
+      <div class="label">Datos de la sesión</div>
+      <div class="grid3" style="margin-top:.7rem">
+        <div class="field"><label for="fPatient">Paciente (nombre o código)</label><input id="fPatient" list="patientList" autocomplete="off"><datalist id="patientList"></datalist></div>
+        <div class="field"><label for="fSess">Sesión #</label><input type="number" id="fSess" min="1" max="99"></div>
+        <div class="field"><label for="fDate">Fecha</label><input type="date" id="fDate"></div>
+        <div class="field"><label for="fTime">Hora</label><input type="time" id="fTime"></div>
+        <div class="field"><label for="fMedLast">Hora última medicación</label><input type="time" id="fMedLast"></div>
+        <div class="field"><label for="fMedNext">Próxima medicación</label><input type="time" id="fMedNext"></div>
+        <div class="field"><label for="fDist">Distancia micrófono–boca (cm)</label><input type="number" id="fDist" min="5" max="200"></div>
+      </div>
+      <div class="plan" id="plan" style="margin-top:1rem"></div>
+    </div>
 
-  <section class="card clin" style="margin-top:1rem">
-    <div class="row">
-      <div class="label">Registro de intentos de la sesión</div>
+    <div class="card" style="margin-top:1rem">
+      <div class="row">
+        <div class="label">Frases funcionales del paciente (Tarea 3 · una por línea, hasta 10)</div>
+        <button class="btn small" id="btnSamplePhr">Usar frases de ejemplo</button>
+      </div>
+      <div class="field"><textarea id="fPhrases" style="min-height:230px" placeholder="Escribe con el paciente 10 frases que use a diario…"></textarea></div>
+      <p class="help">Elige con el paciente frases relevantes para su vida diaria. Se guardan con el paciente y se reutilizan en las sesiones siguientes.</p>
+    </div>
+
+    <details class="card" id="settings">
+      <summary>⚙️ Ajustes de feedback y calibración</summary>
+      <div class="grid3" style="margin-top:.8rem">
+        <div class="field"><label for="sTarget">Objetivo mínimo de intensidad (dB)</label><input type="number" id="sTarget" step="1"></div>
+        <div class="field"><label for="sMax">Límite superior / alerta de esfuerzo (dB)</label><input type="number" id="sMax" step="1"></div>
+        <div class="field"><label for="sMin">Umbral de detección de voz (dB)</label><input type="number" id="sMin" step="1"></div>
+        <div class="field"><label for="sGoal">Meta de duración /a/ (s)</label><input type="number" id="sGoal" step="1" min="1"></div>
+        <div class="field"><label for="sOffset">Offset de calibración (dB)</label><input type="number" id="sOffset" step="0.1"></div>
+        <div class="field"><label for="sMic">Micrófono</label><select id="sMic"><option value="">Predeterminado</option></select></div>
+      </div>
+      <div class="grid3" style="margin-top:.8rem">
+        <div class="card" style="background:var(--panel2)">
+          <b>1 · Ruido ambiente</b>
+          <p class="help">Silencio 3 s. Fija el umbral de detección 10 dB sobre el ruido medido.</p>
+          <button class="btn" id="btnNoise">Medir ruido (3 s)</button>
+          <div class="status" id="noiseOut"></div>
+        </div>
+        <div class="card" style="background:var(--panel2)">
+          <b>2 · Calibración con sonómetro</b>
+          <p class="help">Sonómetro y micrófono a la misma distancia de la boca. El paciente sostiene una /a/ estable: ingresa la lectura y presiona calibrar durante esa fonación.</p>
+          <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <input type="number" id="refDb" placeholder="Lectura (dB)" style="width:120px;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)">
+            <button class="btn" id="btnCal">Calibrar (3 s)</button>
+          </div>
+          <div class="status" id="calOut"></div>
+        </div>
+      </div>
+      <p class="help" style="margin-top:.8rem">
+        Sin calibración los dB son <b>relativos</b> (dBFS + offset). Para comparar entre sesiones usa siempre el mismo micrófono y la misma distancia, y recalibra si cambias de equipo.
+        La web pide al navegador desactivar el control automático de ganancia, la supresión de ruido y la cancelación de eco; algunos equipos (sobre todo iOS y Bluetooth) igual aplican procesamiento propio.
+      </p>
+    </details>
+
+    <details class="card">
+      <summary>💾 Datos guardados en este dispositivo</summary>
+      <p class="help">Las sesiones se guardan solo en este navegador. Exporta un respaldo para cambiar de equipo o para no perderlos si se borran los datos del navegador.</p>
       <div class="btns">
-        <input id="pid" placeholder="ID paciente (opcional)" style="padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);width:180px">
-        <button class="btn" id="btnUndo">↩︎ Borrar último</button>
-        <button class="btn" id="btnCsv">⬇︎ Exportar CSV</button>
-        <button class="btn danger" id="btnClear">Nueva sesión</button>
+        <button class="btn" id="btnBackup">⬇︎ Exportar respaldo (JSON)</button>
+        <label class="btn">⬆︎ Importar respaldo<input type="file" id="fileImport" accept="application/json" hidden></label>
+        <button class="btn danger" id="btnDelPatient">Borrar datos de este paciente</button>
       </div>
-    </div>
-    <div class="tablewrap">
-      <table>
-        <thead><tr><th>#</th><th>Tarea</th><th>Hora</th><th>Duración (s)</th><th>dB medio</th><th>dB máx</th><th>% en objetivo</th><th>F0 media (Hz)</th><th>F0 mín–máx (Hz)</th><th>Rango (st)</th></tr></thead>
-        <tbody id="tbody"><tr><td colspan="10" style="text-align:center;color:var(--muted)">Aún no hay intentos. Cada fonación se registra automáticamente.</td></tr></tbody>
-      </table>
-    </div>
+    </details>
   </section>
 
-  <details class="card clin" id="settings">
-    <summary>⚙️ Ajustes y calibración</summary>
-    <div class="grid-set">
-      <div class="field"><label for="sTarget">Objetivo mínimo de intensidad (dB)</label><input type="number" id="sTarget" step="1"></div>
-      <div class="field"><label for="sMax">Límite superior / alerta de esfuerzo (dB)</label><input type="number" id="sMax" step="1"></div>
-      <div class="field"><label for="sMin">Umbral de detección de voz (dB)</label><input type="number" id="sMin" step="1"></div>
-      <div class="field"><label for="sGoal">Meta de tiempo de fonación (s)</label><input type="number" id="sGoal" step="1" min="1"></div>
-      <div class="field"><label for="sOffset">Offset de calibración (dB)</label><input type="number" id="sOffset" step="0.1"></div>
-      <div class="field"><label for="sMic">Micrófono</label><select id="sMic"><option value="">Predeterminado</option></select></div>
+  <!-- ===== Resumen ===== -->
+  <section id="summaryView" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div class="label">Resumen de la sesión</div>
+        <div class="btns">
+          <button class="btn" id="btnPrint">🖨️ Imprimir hoja de sesión</button>
+          <button class="btn" id="btnCsv">⬇︎ CSV de intentos</button>
+        </div>
+      </div>
+      <div id="summaryBody"></div>
     </div>
 
-    <div class="grid-set">
-      <div class="card" style="background:var(--panel2)">
-        <b>1 · Ruido ambiente</b>
-        <p class="help">Guarda silencio 3 s. Fija el umbral de detección 10 dB sobre el ruido medido.</p>
-        <button class="btn" id="btnNoise">Medir ruido (3 s)</button>
-        <div class="status" id="noiseOut"></div>
-      </div>
-      <div class="card" style="background:var(--panel2)">
-        <b>2 · Calibración con sonómetro</b>
-        <p class="help">Coloca un sonómetro a la misma distancia que el micrófono (p. ej., 30 cm de la boca). Ingresa la lectura mientras el paciente sostiene una /a/ estable y presiona calibrar durante esa fonación.</p>
-        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
-          <input type="number" id="refDb" placeholder="Lectura (dB)" style="width:120px;padding:.5rem;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)">
-          <button class="btn" id="btnCal">Calibrar (3 s)</button>
-        </div>
-        <div class="status" id="calOut"></div>
+    <div class="card" style="margin-top:1rem">
+      <div class="label">Comentarios del tratamiento</div>
+      <div class="grid3" style="margin-top:.7rem">
+        <div class="field"><label for="cIntel">Inteligibilidad / calidad vocal</label><textarea id="cIntel" data-c="intel"></textarea></div>
+        <div class="field"><label for="cTrat">Tratamiento</label><textarea id="cTrat" data-c="trat"></textarea></div>
+        <div class="field"><label for="cCalib">Calibración</label><textarea id="cCalib" data-c="calib"></textarea></div>
+        <div class="field"><label for="cCasa">Tarea para la casa</label><textarea id="cCasa" data-c="casa"></textarea></div>
+        <div class="field"><label for="cGen">Tarea de generalización</label><textarea id="cGen" data-c="gen"></textarea></div>
+        <div class="field"><label for="cMant">Mantenimiento</label><textarea id="cMant" data-c="mant"></textarea></div>
       </div>
     </div>
-    <p class="help" style="margin-top:.8rem">
-      Sin calibración, los dB son <b>relativos</b> (dBFS + offset) y sirven para comparar dentro de la sesión con el mismo equipo y la misma distancia.
-      El navegador desactiva el control automático de ganancia, la supresión de ruido y la cancelación de eco cuando el dispositivo lo permite; algunos equipos (sobre todo iOS y Bluetooth) igual aplican procesamiento propio.
-      Para medidas comparables entre sesiones, usa siempre el mismo micrófono, la misma distancia y recalibra si cambias de equipo.
-    </p>
-  </details>
+
+    <div class="card" style="margin-top:1rem">
+      <div class="label">Progreso entre sesiones</div>
+      <div class="charts" style="margin-top:.4rem">
+        <div><div class="legend" id="lgDur"></div><canvas class="prog" id="pDur"></canvas></div>
+        <div><div class="legend" id="lgDb"></div><canvas class="prog" id="pDb"></canvas></div>
+        <div><div class="legend" id="lgF0"></div><canvas class="prog" id="pF0"></canvas></div>
+        <div class="tablewrap" id="progTable"></div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <div class="flash" id="flash"></div>
+<div id="sheet"></div>
 
 <footer>
   VozFuerte es una herramienta de apoyo clínico para feedback visual en terapia de intensidad vocal (p. ej., programas como LSVT LOUD®). No es un dispositivo médico ni está afiliada a LSVT Global; LSVT LOUD® es marca de su respectivo titular.
-  El audio se procesa sólo en este dispositivo: no se graba ni se envía a ningún servidor.
+  El audio se procesa solo en este dispositivo: no se graba ni se envía a ningún servidor. Los registros de sesión se guardan únicamente en este navegador.
 </footer>
 
 <script>
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ---------- Configuración ---------- */
+/* ================= Configuración global ================= */
 const DEF = { target: 75, max: 92, minDb: 55, goal: 15, offset: 100, mic: '' };
-const STORE = 'vozfuerte.settings.v1';
+const SKEY = 'vozfuerte.settings.v1', DKEY = 'vozfuerte.data.v2';
 let S = Object.assign({}, DEF);
-try { Object.assign(S, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} };
+try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) {}
+const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} };
 
+/* ================= Tareas ================= */
+const LEVELS = ['Palabras / frases', 'Oraciones', 'Lectura de párrafo', 'Conversación'];
+const CUES = ['Máximo', 'Moderado', 'Mínimo', 'Ninguna'];
 const TASKS = {
-  sost: { name: 'Vocal /a/ sostenida', pitch: true,  hang: 300, help: 'Vocal /a/ sostenida, fuerte y con buena calidad, el mayor tiempo posible.' },
-  asc:  { name: 'Glissando ascendente', pitch: true, hang: 300, help: 'Desde la voz habitual sube hasta el tono más agudo y mantenlo. Se registra la F0 máxima (p95).' },
-  desc: { name: 'Glissando descendente', pitch: true, hang: 300, help: 'Desde la voz habitual baja hasta el tono más grave y mantenlo. Se registra la F0 mínima (p5).' },
-  fras: { name: 'Frases / habla funcional', pitch: false, hang: 700, help: 'Frases funcionales, lectura o conversación con la voz fuerte. Se registra la intensidad media del enunciado.' }
+  ah:   { name: '1 · /a/ sostenida', pitch: true,  hang: 300, max: 15, form: 'ah',
+          help: 'Diga «ah» con voz FUERTE y de buena calidad, el mayor tiempo posible.',
+          probes: ['¿Pudo haber sido más fuerte o más largo ese «ah»?', '¿Cómo se sintió el esfuerzo? ¿Sintió que gritaba?', '¿Cómo sonó su voz? ¿Fue de buena calidad?', '¡Siga, siga, no se detenga!'] },
+  high: { name: '2 · Tono agudo', pitch: true, hang: 300, max: 15, form: 'f0',
+          help: 'Desde el «ah» fuerte, suba al tono más agudo posible y sosténgalo 5 s. Se registra la F0 máxima (p95).',
+          probes: ['¿Pudo haber ido más agudo?', '¿Mantuvo la voz fuerte mientras subía?', '¿Cómo se sintió el esfuerzo?'] },
+  low:  { name: '2 · Tono grave', pitch: true, hang: 300, max: 15, form: 'f0',
+          help: 'Desde el «ah» fuerte, baje al tono más grave posible y sosténgalo 5 s. Se registra la F0 mínima (p5).',
+          probes: ['¿Pudo haber ido más grave?', '¿Mantuvo la voz fuerte mientras bajaba?', '¿Cómo se sintió el esfuerzo?'] },
+  phr:  { name: '3 · Frases funcionales', pitch: false, hang: 600, max: 50, form: 'phr',
+          help: 'Lea la frase en pantalla con la misma voz FUERTE del «ah». Al terminar avanza sola a la siguiente.',
+          probes: ['¿Usó el mismo esfuerzo del «ah» en la frase?', '¿Pudo haber sido más fuerte?', '¿Cómo sonó? ¿Se sintió natural?'] },
+  jer:  { name: 'Jerarquía', pitch: false, hang: 700, max: 300, form: 'jer',
+          help: 'Práctica del nivel actual de la jerarquía con voz FUERTE. Cada enunciado se registra solo.',
+          probes: ['¿Usó el mismo esfuerzo del «ah» al hablar?', '¿En qué pensará para que le entiendan? → FUERTE', '¿Pudo haber sido más fuerte?'] },
+  esp:  { name: 'Espontáneo', pitch: false, hang: 700, max: 300, form: 'esp',
+          help: 'Preguntas espontáneas SIN recordar el volumen: mide la intensidad que el paciente usa por sí mismo.',
+          probes: [] }
 };
-let task = 'sost';
+const FORMS = { ah: 'Tarea 1', f0: 'Tarea 2', phr: 'Tarea 3', jer: 'Jerarquía', esp: 'Espontáneo' };
 
-const DB_MIN = 40, DB_MAX = 110;     // rango visual del medidor
-const F0_MIN = 60, F0_MAX = 1000;    // rango de búsqueda de F0
-const WIN_MS = 10000;                // ventana de los gráficos
+const SAMPLE_PHRASES = ['Hola, ¿cómo estás?', 'Buenos días', 'Muchas gracias', '¿Qué hora es?', 'Quiero un café, por favor',
+  'Nos vemos mañana', '¿Dónde están mis llaves?', 'Estoy bien, gracias', 'Ven a almorzar', 'Que tengas un buen día'];
 
-/* ---------- Estado de audio ---------- */
-let ctx = null, analyser = null, srcNode = null, stream = null, buf = null, sr = 48000, raf = 0, wakeLock = null;
-let dbSm = null, lastT = 0, peak = { v: -Infinity, t: 0 };
-let f0Hist = [];
-let hist = [];
-let trial = null, voiceStart = null, lastVoiced = 0;
-let trials = [];
-let measure = null; // { kind: 'noise'|'cal', until, vals: [] }
+/* Plan orientativo por semana (16 sesiones, 4 por semana) */
+function planFor(n) {
+  const w = n <= 4 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : n <= 16 ? 4 : 0;
+  const P = {
+    1: { lvl: 0, foco: 'Instalar la voz FUERTE de buena calidad en las tareas diarias y que el paciente «sienta el esfuerzo». Registrar línea base de lectura y conversación en la primera sesión.', gen: 'Saludos y despedidas con voz fuerte (sala de espera, recepción, teléfono).' },
+    2: { lvl: 1, foco: 'Aumentar la confianza y el mejor desempeño en las tareas diarias. Oraciones y preguntas simples que avanzan a respuestas más largas.', gen: 'Voz fuerte con una persona de su entorno 2–5 min; en una tienda, comentando la reacción del interlocutor.' },
+    3: { lvl: 2, foco: 'Lectura con voz FUERTE y últimos 5–15 min en conversación. Comparar grabación pre/post del texto de lectura.', gen: 'Teléfono con voz fuerte 5 min; empezar a usarla fuera de la sala de terapia.' },
+    4: { lvl: 3, foco: 'Conversación durante toda la sesión, también fuera de la sala (pasillo, cafetería). Consolidar rutina de tareas y plan de mantenimiento.', gen: 'Actividades que hará después del tratamiento; asignar tareas de generalización a la medida.' },
+    0: { lvl: 3, foco: 'Sesión de mantenimiento o refuerzo: repetir tareas diarias y conversación con voz FUERTE.', gen: 'Mantener práctica diaria de 10–15 min y uso de la voz fuerte en la vida diaria.' }
+  }[w];
+  return Object.assign({ week: w }, P);
+}
 
-/* ---------- Detección de F0 (YIN) ---------- */
-const YIN_W = 1024;
-let yinD = new Float32Array(2048);
+/* ================= Datos (pacientes y sesiones) ================= */
+let DB = { patients: {}, current: { pid: '', n: 1 } };
+try { const d = JSON.parse(localStorage.getItem(DKEY) || 'null'); if (d && d.patients) DB = d; } catch (e) {}
+let saveT = 0;
+const saveDB = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(DKEY, JSON.stringify(DB)); } catch (e) { flash('No se pudo guardar en el navegador (almacenamiento lleno o bloqueado). Exporta un respaldo.'); } }, 200); };
+const pidOf = name => (name || '').trim().toLowerCase() || '_';
+
+function newSession(n) {
+  const d = new Date(), z = v => String(v).padStart(2, '0');
+  return {
+    n, date: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, time: `${z(d.getHours())}:${z(d.getMinutes())}`, medLast: '', medNext: '', dist: 30,
+    level: planFor(n).lvl, trials: { ah: [], high: [], low: [], phr: [], jer: [], esp: [] },
+    effort: {}, cue: {}, comments: {}, phrPos: { idx: 0, rep: 0 }, offset: S.offset
+  };
+}
+function patient() {
+  const pid = DB.current.pid || '_';
+  if (!DB.patients[pid]) DB.patients[pid] = { name: pid === '_' ? '' : pid, phrases: SAMPLE_PHRASES.slice(), sessions: {} };
+  return DB.patients[pid];
+}
+function sess() {
+  const p = patient(), n = DB.current.n || 1;
+  if (!p.sessions[n]) { p.sessions[n] = newSession(n); saveDB(); }
+  return p.sessions[n];
+}
+const phrases = () => patient().phrases.filter(s => s.trim()).slice(0, 10);
+
+/* ================= Audio ================= */
+let task = 'ah', view = 'feedback';
+const DB_MIN = 40, DB_MAX = 110, F0_MIN = 60, F0_MAX = 1000, WIN_MS = 10000;
+let ctx = null, analyser = null, stream = null, buf = null, sr = 48000, raf = 0, wakeLock = null;
+let dbSm = null, lastT = 0, peak = { v: -Infinity, t: 0 }, f0Hist = [], hist = [];
+let trial = null, voiceStart = null, lastVoiced = 0, measure = null, lastRec = null;
+
+const YIN_W = 1024; let yinD = new Float32Array(2048);
 function yin(x, fs) {
   const tauMin = Math.max(2, Math.floor(fs / F0_MAX));
   const tauMax = Math.min(Math.floor(fs / F0_MIN), x.length - YIN_W - 1);
   if (yinD.length < tauMax + 2) yinD = new Float32Array(tauMax + 2);
-  const d = yinD;
-  d[0] = 1;
-  let run = 0;
+  const d = yinD; d[0] = 1; let run = 0;
   for (let tau = 1; tau <= tauMax; tau++) {
     let s = 0;
     for (let i = 0; i < YIN_W; i++) { const df = x[i] - x[i + tau]; s += df * df; }
-    run += s;
-    d[tau] = run > 0 ? s * tau / run : 1;      // diferencia media normalizada acumulada
+    run += s; d[tau] = run > 0 ? s * tau / run : 1;
   }
   let tau = -1;
-  for (let t = tauMin; t <= tauMax; t++) {
-    if (d[t] < 0.15) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; }
-  }
-  if (tau < 0) return null;                     // no periódico → sin voz
-  // interpolación parabólica
+  for (let t = tauMin; t <= tauMax; t++) { if (d[t] < 0.15) { while (t + 1 <= tauMax && d[t + 1] < d[t]) t++; tau = t; break; } }
+  if (tau < 0) return null;
   let better = tau;
-  if (tau > 1 && tau < tauMax) {
-    const a = d[tau - 1], b = d[tau], c = d[tau + 1];
-    const den = a + c - 2 * b;
-    if (den !== 0) better = tau + (a - c) / (2 * den);
-  }
+  if (tau > 1 && tau < tauMax) { const a = d[tau - 1], b = d[tau], c = d[tau + 1], den = a + c - 2 * b; if (den !== 0) better = tau + (a - c) / (2 * den); }
   return fs / better;
 }
 const median = a => { const s = a.slice().sort((p, q) => p - q); return s[s.length >> 1]; };
 const pct = (a, p) => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; };
-const mean = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
-const NOTES = ['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
-function noteName(f) { const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
+const NOTES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
+function noteName(f) { if (!isFinite(f)) return ''; const m = Math.round(69 + 12 * Math.log2(f / 440)); return NOTES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
 
-/* ---------- Micrófono ---------- */
 async function startMic() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    alert('Este navegador no permite acceder al micrófono. Usa Chrome, Edge, Firefox o Safari actualizados, desde una página https.');
-    return;
-  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('Este navegador no permite acceder al micrófono. Usa Chrome, Edge, Firefox o Safari actualizados, desde una página https.'); return; }
   const base = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
   try {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: S.mic ? Object.assign({ deviceId: { exact: S.mic } }, base) : base });
-    } catch (e) {
-      if (!S.mic) throw e;
-      S.mic = ''; save();
-      stream = await navigator.mediaDevices.getUserMedia({ audio: base });
-    }
-  } catch (e) {
-    alert('No se pudo acceder al micrófono: ' + e.message + '\nRevisa los permisos del navegador.');
-    return;
-  }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: S.mic ? Object.assign({ deviceId: { exact: S.mic } }, base) : base }); }
+    catch (e) { if (!S.mic) throw e; S.mic = ''; saveS(); stream = await navigator.mediaDevices.getUserMedia({ audio: base }); }
+  } catch (e) { alert('No se pudo acceder al micrófono: ' + e.message + '\nRevisa los permisos del navegador.'); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   await ctx.resume();
   sr = ctx.sampleRate;
-  srcNode = ctx.createMediaStreamSource(stream);
-  analyser = ctx.createAnalyser();
-  analyser.fftSize = 2048;
-  analyser.smoothingTimeConstant = 0;
-  srcNode.connect(analyser);
+  const src = ctx.createMediaStreamSource(stream);
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0;
+  src.connect(analyser);
   buf = new Float32Array(analyser.fftSize);
   dbSm = null; lastT = 0;
-  $('btnMic').textContent = '⏹ Detener micrófono';
-  $('btnMic').classList.remove('primary');
+  $('btnMic').textContent = '⏹ Detener micrófono'; $('btnMic').classList.remove('primary');
   try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
   listMics();
   raf = requestAnimationFrame(loop);
@@ -315,298 +444,491 @@ function stopMic() {
   if (ctx) ctx.close();
   ctx = analyser = stream = null; measure = null;
   try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null;
-  $('btnMic').textContent = '🎙️ Iniciar micrófono';
-  $('btnMic').classList.add('primary');
-  $('db').textContent = '--'; $('f0').textContent = '--'; $('note').textContent = '';
-  setMsg('idle', 'Micrófono detenido');
-  $('fill').style.height = '0';
+  $('btnMic').textContent = '🎙️ Iniciar micrófono'; $('btnMic').classList.add('primary');
+  $('db').textContent = '--'; $('f0').textContent = '–'; $('note').textContent = '';
+  setMsg('idle', 'Micrófono detenido'); $('fill').style.height = '0';
 }
 async function listMics() {
   try {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-    const sel = $('sMic');
-    sel.innerHTML = '<option value="">Predeterminado</option>';
-    devs.forEach((d, i) => {
-      const o = document.createElement('option');
-      o.value = d.deviceId; o.textContent = d.label || ('Micrófono ' + (i + 1));
-      sel.appendChild(o);
-    });
+    const sel = $('sMic'); sel.innerHTML = '<option value="">Predeterminado</option>';
+    devs.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('Micrófono ' + (i + 1)); sel.appendChild(o); });
     sel.value = S.mic;
   } catch (e) {}
 }
 
-/* ---------- Bucle principal ---------- */
 function loop(now) {
   analyser.getFloatTimeDomainData(buf);
-  let s = 0;
-  for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
-  const rms = Math.sqrt(s / buf.length);
-  const dbfs = 20 * Math.log10(Math.max(rms, 1e-9));
+  let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+  const dbfs = 20 * Math.log10(Math.max(Math.sqrt(s / buf.length), 1e-9));
   const dbInst = dbfs + S.offset;
-  const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016;
-  lastT = now;
-  const a = 1 - Math.exp(-dt / 0.125);        // ponderación temporal "Fast" (125 ms)
-  dbSm = dbSm == null ? dbInst : dbSm + a * (dbInst - dbSm);
+  const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016; lastT = now;
+  dbSm = dbSm == null ? dbInst : dbSm + (1 - Math.exp(-dt / 0.125)) * (dbInst - dbSm);   // ponderación «Fast»
 
   let f0 = null;
   if (dbSm >= S.minDb - 6) f0 = yin(buf, sr);
   if (f0) { f0Hist.push(f0); if (f0Hist.length > 5) f0Hist.shift(); } else f0Hist = [];
-  const f0m = f0Hist.length >= 3 ? median(f0Hist) : null;   // mediana móvil: evita saltos de octava
+  const f0m = f0Hist.length >= 3 ? median(f0Hist) : null;
 
-  if (measure) {
-    if (measure.kind === 'noise' || dbfs > -70) measure.vals.push(dbfs);
-    if (now >= measure.until) finishMeasure();
-  }
+  if (measure) { if (measure.kind === 'noise' || dbfs > -70) measure.vals.push(dbfs); if (now >= measure.until) finishMeasure(); }
 
   const T = TASKS[task];
+  const active = view === 'feedback';
   const voiced = dbSm >= S.minDb && (!T.pitch || f0m != null);
-  if (voiced) {
+  if (voiced && active) {
     lastVoiced = now;
-    if (!trial) {
-      if (voiceStart == null) voiceStart = now;
-      if (now - voiceStart >= 150) trial = { start: voiceStart, task, dbs: [], f0s: [], inT: 0 };
-    }
-    if (trial) {
-      trial.dbs.push(dbSm);
-      if (f0m) trial.f0s.push(f0m);
-      if (dbSm >= S.target && dbSm <= S.max) trial.inT++;
-    }
+    if (!trial) { if (voiceStart == null) voiceStart = now; if (now - voiceStart >= 150) trial = { start: voiceStart, task, dbs: [], f0s: [], inT: 0 }; }
+    if (trial) { trial.dbs.push(dbSm); if (f0m) trial.f0s.push(f0m); if (dbSm >= S.target && dbSm <= S.max) trial.inT++; }
   } else {
     if (!trial) voiceStart = null;
-    else if (now - lastVoiced > T.hang) endTrial(lastVoiced);
+    else if (now - lastVoiced > T.hang || !active) endTrial(lastVoiced);
   }
-
-  hist.push({ t: now, db: dbSm, f0: f0m, v: voiced });
+  hist.push({ t: now, db: dbSm, f0: f0m });
   while (hist.length && hist[0].t < now - WIN_MS) hist.shift();
-
   render(now, f0m);
   raf = requestAnimationFrame(loop);
 }
 
-/* ---------- Intentos ---------- */
+/* ================= Registro de intentos ================= */
 function endTrial(endT) {
   const t = trial; trial = null; voiceStart = null;
   const dur = (endT - t.start) / 1000;
-  if (dur < 0.5 || !t.dbs.length) return;
+  const minDur = t.task === 'phr' || t.task === 'jer' || t.task === 'esp' ? 0.3 : 0.5;
+  if (dur < minDur || !t.dbs.length) return;
+  const se = sess(), list = se.trials[t.task];
+  if (list.length >= TASKS[t.task].max) { flash(`Ya hay ${TASKS[t.task].max} intentos en ${TASKS[t.task].name}. Borra alguno para seguir registrando.`); return; }
   const f0s = t.f0s;
   const rec = {
-    n: trials.length + 1, task: t.task, time: new Date(), dur,
-    dbMean: mean(t.dbs), dbMax: Math.max(...t.dbs), inTarget: 100 * t.inT / t.dbs.length,
-    f0Mean: f0s.length ? mean(f0s) : NaN, f0Lo: pct(f0s, 0.05), f0Hi: pct(f0s, 0.95)
+    at: new Date().toISOString(), dur: +dur.toFixed(2), db: +mean(t.dbs).toFixed(1), dbMax: +Math.max(...t.dbs).toFixed(1),
+    inT: Math.round(100 * t.inT / t.dbs.length),
+    f0: f0s.length ? +mean(f0s).toFixed(1) : null, f0Lo: f0s.length ? +pct(f0s, 0.05).toFixed(1) : null, f0Hi: f0s.length ? +pct(f0s, 0.95).toFixed(1) : null
   };
-  rec.st = f0s.length ? 12 * Math.log2(rec.f0Hi / rec.f0Lo) : NaN;
-  trials.push(rec);
-  renderTable(); renderStats();
-  let txt = `Intento ${rec.n}: ${rec.dur.toFixed(1)} s · ${rec.dbMean.toFixed(0)} dB`;
-  if (rec.task === 'asc' && isFinite(rec.f0Hi)) txt += ` · F0 máx ${rec.f0Hi.toFixed(0)} Hz`;
-  if (rec.task === 'desc' && isFinite(rec.f0Lo)) txt += ` · F0 mín ${rec.f0Lo.toFixed(0)} Hz`;
-  flash(txt);
+  let txt = '';
+  if (t.task === 'phr') {
+    const ph = phrases(); const pos = se.phrPos;
+    rec.idx = pos.idx; rec.rep = pos.rep; rec.text = ph[pos.idx] || '';
+    txt = `Frase ${pos.idx + 1} · rep ${pos.rep + 1}: ${rec.db} dB`;
+    advancePhrase(1);
+  } else if (t.task === 'jer') { rec.level = se.level; txt = `${LEVELS[se.level]}: ${rec.db} dB`; }
+  else if (t.task === 'esp') txt = `Espontáneo: ${rec.db} dB`;
+  else if (t.task === 'high') txt = `Agudo: ${fu(rec.f0Hi, 0, 'Hz')} (${noteName(rec.f0Hi)}) · ${rec.db} dB`;
+  else if (t.task === 'low') txt = `Grave: ${fu(rec.f0Lo, 0, 'Hz')} (${noteName(rec.f0Lo)}) · ${rec.db} dB`;
+  else txt = `«ah» ${rec.dur.toFixed(1)} s · ${rec.db} dB`;
+  list.push(rec); lastRec = rec; saveDB();
+  flash(`#${list.length} · ${txt}`);
+  const pr = TASKS[t.task].probes; if (pr.length) $('probe') && ($('probe').textContent = '💬 ' + pr[(list.length - 1) % pr.length]);
+  renderTaskPanel(); renderTabs();
+}
+function advancePhrase(step) {
+  const se = sess(), n = phrases().length || 1;
+  let k = se.phrPos.rep * n + se.phrPos.idx + step;
+  k = Math.max(0, Math.min(5 * n - 1, k));
+  se.phrPos = { idx: k % n, rep: Math.floor(k / n) };
+  saveDB(); renderPhrase();
 }
 
-/* ---------- Medición de ruido / calibración ---------- */
+/* ================= Ruido / calibración ================= */
 function startMeasure(kind) {
   if (!analyser) { alert('Primero inicia el micrófono.'); return; }
   if (kind === 'cal') {
     const ref = parseFloat($('refDb').value);
     if (!isFinite(ref)) { alert('Ingresa la lectura del sonómetro en dB.'); return; }
-    measure = { kind, ref, until: performance.now() + 3000, vals: [] };
-    $('calOut').textContent = 'Midiendo… mantén la /a/ estable';
-  } else {
-    measure = { kind, until: performance.now() + 3000, vals: [] };
-    $('noiseOut').textContent = 'Midiendo… silencio por favor';
-  }
+    measure = { kind, ref, until: performance.now() + 3000, vals: [] }; $('calOut').textContent = 'Midiendo… mantén la /a/ estable';
+  } else { measure = { kind, until: performance.now() + 3000, vals: [] }; $('noiseOut').textContent = 'Midiendo… silencio por favor'; }
 }
 function finishMeasure() {
   const m = measure; measure = null;
   if (!m.vals.length) { (m.kind === 'cal' ? $('calOut') : $('noiseOut')).textContent = 'No se captó señal suficiente. Repite.'; return; }
   if (m.kind === 'noise') {
-    const pw = mean(m.vals.map(v => Math.pow(10, v / 10)));      // promedio energético
-    const noise = 10 * Math.log10(pw) + S.offset;
-    S.minDb = Math.round(noise + 10); save(); fillSettings();
-    $('noiseOut').textContent = `Ruido ambiente ≈ ${noise.toFixed(1)} dB → umbral de voz fijado en ${S.minDb} dB.`;
+    const noise = 10 * Math.log10(mean(m.vals.map(v => Math.pow(10, v / 10)))) + S.offset;
+    S.minDb = Math.round(noise + 10); saveS(); fillSettings();
+    $('noiseOut').textContent = `Ruido ambiente ≈ ${noise.toFixed(1)} dB → umbral de voz ${S.minDb} dB.`;
   } else {
-    const med = median(m.vals);
     const old = S.offset;
-    S.offset = Math.round((m.ref - med) * 10) / 10;
-    // mantener umbral relativo al nuevo offset
+    S.offset = Math.round((m.ref - median(m.vals)) * 10) / 10;
     S.minDb = Math.round(S.minDb + (S.offset - old));
-    save(); fillSettings();
-    $('calOut').textContent = `Calibrado: offset ${S.offset} dB (antes ${old}). Umbral de voz ajustado a ${S.minDb} dB.`;
+    saveS(); fillSettings();
+    const se = sess(); se.offset = S.offset; saveDB();
+    $('calOut').textContent = `Calibrado: offset ${S.offset} dB (antes ${old}). Umbral de voz ${S.minDb} dB.`;
   }
 }
 
-/* ---------- Render ---------- */
+/* ================= Render del feedback ================= */
 const clamp01 = v => Math.max(0, Math.min(1, v));
 const yPct = db => clamp01((db - DB_MIN) / (DB_MAX - DB_MIN)) * 100;
-function zoneOf(db) {
-  if (db < S.minDb) return 'idle';
-  if (db < S.target) return 'low';
-  if (db <= S.max) return 'ok';
-  return 'high';
-}
-const ZCOL = { idle: 'var(--idle)', low: 'var(--low)', ok: 'var(--ok)', high: 'var(--high)' };
+const zoneOf = db => db < S.minDb ? 'idle' : db < S.target ? 'low' : db <= S.max ? 'ok' : 'high';
+const ZCOL = { idle: '#56657a', low: '#f5a623', ok: '#2ecc71', high: '#e74c3c' };
 function setMsg(z, txt) { const m = $('msg'); m.className = 'msg zone-' + z; m.textContent = txt; }
+const goalOf = tk => tk === 'ah' ? S.goal : (tk === 'high' || tk === 'low') ? 5 : null;
 
 function render(now, f0m) {
+  if (view !== 'feedback') return;
   const z = zoneOf(dbSm);
   $('db').textContent = dbSm.toFixed(0);
-  $('fill').style.height = yPct(dbSm) + '%';
-  $('fill').style.background = ZCOL[z];
+  $('fill').style.height = yPct(dbSm) + '%'; $('fill').style.background = ZCOL[z];
   if (dbSm > peak.v || now - peak.t > 1500) peak = { v: dbSm, t: now };
   $('peak').style.bottom = yPct(peak.v) + '%';
-  const msgs = { idle: 'Listo… ¡con voz fuerte!', low: '⬆ Más fuerte', ok: '✔ ¡Muy bien! Mantén', high: '⚠ Demasiado: fuerte sin gritar' };
-  setMsg(z, msgs[z]);
-
+  setMsg(z, { idle: '¡Piense FUERTE!', low: '⬆ Más fuerte', ok: '✔ ¡Muy bien! Mantén', high: '⚠ Fuerte sin gritar' }[z]);
   if (f0m) { $('f0').textContent = f0m.toFixed(0) + ' Hz'; $('note').textContent = noteName(f0m); }
-  else { $('f0').textContent = '--'; $('note').textContent = ''; }
+  else { $('f0').textContent = '–'; $('note').textContent = ''; }
 
-  const el = trial ? (now - trial.start) / 1000 : 0;
-  const last = trials.length ? trials[trials.length - 1].dur : 0;
-  const shown = trial ? el : last;
-  $('tTxt').textContent = shown.toFixed(1);
-  $('tTxt').style.opacity = trial ? 1 : 0.5;
-  const C = 389.6, p = clamp01(shown / S.goal);
-  $('ringFg').setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1));
-  $('ringFg').style.stroke = p >= 1 ? 'var(--ok)' : 'var(--accent)';
-
-  if (trial && trial.f0s.length && TASKS[task].pitch) {
+  const goal = goalOf(task);
+  const el = trial ? (now - trial.start) / 1000 : (lastRec ? lastRec.dur : 0);
+  $('tTxt').textContent = el.toFixed(1); $('tTxt').style.opacity = trial ? 1 : 0.5;
+  const p = goal ? clamp01(el / goal) : (trial ? 1 : 0);
+  $('ringFg').setAttribute('stroke-dashoffset', (389.6 * (1 - p)).toFixed(1));
+  $('ringFg').style.stroke = goal && p >= 1 ? 'var(--ok)' : 'var(--accent)';
+  if (trial && TASKS[task].pitch && trial.f0s.length) {
     const lo = Math.min(...trial.f0s), hi = Math.max(...trial.f0s);
-    $('live').textContent = `En curso · F0 ${lo.toFixed(0)}–${hi.toFixed(0)} Hz · ${trial.dbs.length ? (100 * trial.inT / trial.dbs.length).toFixed(0) : 0}% en objetivo`;
-  } else if (!trial) $('live').textContent = TASKS[task].help;
-
+    $('live').textContent = `En curso · F0 ${lo.toFixed(0)}–${hi.toFixed(0)} Hz · ${Math.round(100 * trial.inT / trial.dbs.length)}% en objetivo`;
+  } else if (trial) $('live').textContent = `En curso · ${mean(trial.dbs).toFixed(0)} dB medio`;
+  else $('live').textContent = TASKS[task].help;
   drawDb(); drawF0();
 }
-
 function prepCanvas(cv) {
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  const dpr = window.devicePixelRatio || 1, w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  const g = cv.getContext('2d');
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, w, h);
-  g.scale(dpr, dpr);
+  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.scale(dpr, dpr);
   return { g, w: cv.clientWidth, h: cv.clientHeight };
 }
-function axis(g, w, h, ticks, yOf, fmt) {
+function axis(g, w, ticks, yOf, fmtT) {
   g.strokeStyle = 'rgba(143,161,178,.18)'; g.fillStyle = '#8fa1b2'; g.font = '11px system-ui'; g.lineWidth = 1;
-  ticks.forEach(v => { const y = yOf(v); g.beginPath(); g.moveTo(34, y); g.lineTo(w, y); g.stroke(); g.fillText(fmt(v), 4, y + 4); });
+  ticks.forEach(v => { const y = yOf(v); g.beginPath(); g.moveTo(34, y); g.lineTo(w, y); g.stroke(); g.fillText(fmtT(v), 4, y + 4); });
 }
 function series(g, w, key, yOf, colorOf) {
   if (!hist.length) return;
-  const now = hist[hist.length - 1].t;
-  const xOf = t => 34 + (w - 38) * (1 - (now - t) / WIN_MS);
+  const now = hist[hist.length - 1].t, xOf = t => 34 + (w - 38) * (1 - (now - t) / WIN_MS);
   g.lineWidth = 2.5; g.lineJoin = 'round';
   for (let i = 1; i < hist.length; i++) {
     const p = hist[i - 1], q = hist[i];
     if (p[key] == null || q[key] == null) continue;
-    g.strokeStyle = colorOf(q);
-    g.beginPath(); g.moveTo(xOf(p.t), yOf(p[key])); g.lineTo(xOf(q.t), yOf(q[key])); g.stroke();
+    g.strokeStyle = colorOf(q); g.beginPath(); g.moveTo(xOf(p.t), yOf(p[key])); g.lineTo(xOf(q.t), yOf(q[key])); g.stroke();
   }
 }
 function drawDb() {
-  const { g, w, h } = prepCanvas($('cDb'));
-  const lo = 40, hi = 110, yOf = v => 8 + (h - 16) * (1 - clamp01((v - lo) / (hi - lo)));
-  g.fillStyle = 'rgba(46,204,113,.15)';
-  g.fillRect(34, yOf(S.max), w - 34, yOf(S.target) - yOf(S.max));
-  axis(g, w, h, [50, 60, 70, 80, 90, 100], yOf, v => v);
-  series(g, w, 'db', yOf, q => ZCOL[zoneOf(q.db)].replace('var(--ok)', '#2ecc71').replace('var(--low)', '#f5a623').replace('var(--high)', '#e74c3c').replace('var(--idle)', '#56657a'));
+  const { g, w, h } = prepCanvas($('cDb')), yOf = v => 8 + (h - 16) * (1 - clamp01((v - 40) / 70));
+  g.fillStyle = 'rgba(46,204,113,.15)'; g.fillRect(34, yOf(S.max), w - 34, yOf(S.target) - yOf(S.max));
+  axis(g, w, [50, 60, 70, 80, 90, 100], yOf, v => v);
+  series(g, w, 'db', yOf, q => ZCOL[zoneOf(q.db)]);
 }
 function drawF0() {
-  const { g, w, h } = prepCanvas($('cF0'));
-  const lo = Math.log(60), hi = Math.log(800), yOf = v => 8 + (h - 16) * (1 - clamp01((Math.log(v) - lo) / (hi - lo)));
-  axis(g, w, h, [80, 100, 150, 200, 300, 400, 600], yOf, v => v);
+  const { g, w, h } = prepCanvas($('cF0')), lo = Math.log(60), hi = Math.log(800);
+  const yOf = v => 8 + (h - 16) * (1 - clamp01((Math.log(v) - lo) / (hi - lo)));
+  axis(g, w, [80, 100, 150, 200, 300, 400, 600], yOf, v => v);
   series(g, w, 'f0', yOf, () => '#c792ea');
 }
-
 function drawGaugeStatic() {
-  const band = $('band');
-  band.style.bottom = yPct(S.target) + '%';
-  band.style.height = (yPct(S.max) - yPct(S.target)) + '%';
-  const gauge = $('gauge');
-  gauge.querySelectorAll('.tick').forEach(n => n.remove());
-  for (let v = 50; v <= 100; v += 10) {
-    const t = document.createElement('div'); t.className = 'tick'; t.style.bottom = yPct(v) + '%'; t.textContent = v; gauge.appendChild(t);
-  }
-  $('tSub').textContent = 'meta ' + S.goal + ' s';
+  $('band').style.bottom = yPct(S.target) + '%'; $('band').style.height = (yPct(S.max) - yPct(S.target)) + '%';
+  const gauge = $('gauge'); gauge.querySelectorAll('.tick').forEach(n => n.remove());
+  for (let v = 50; v <= 100; v += 10) { const t = document.createElement('div'); t.className = 'tick'; t.style.bottom = yPct(v) + '%'; t.textContent = v; gauge.appendChild(t); }
 }
 
-const fmt = (v, d = 0) => isFinite(v) ? v.toFixed(d) : '–';
-function renderTable() {
-  const tb = $('tbody');
-  if (!trials.length) { tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted)">Aún no hay intentos. Cada fonación se registra automáticamente.</td></tr>'; return; }
-  tb.innerHTML = trials.slice().reverse().map(r => `<tr>
-    <td>${r.n}</td><td>${TASKS[r.task].name}</td><td>${r.time.toLocaleTimeString('es-CL')}</td>
-    <td>${fmt(r.dur, 1)}</td><td>${fmt(r.dbMean, 1)}</td><td>${fmt(r.dbMax, 1)}</td><td>${fmt(r.inTarget)}%</td>
-    <td>${fmt(r.f0Mean)}</td><td>${fmt(r.f0Lo)}–${fmt(r.f0Hi)}</td><td>${fmt(r.st, 1)}</td></tr>`).join('');
+/* ================= Resúmenes ================= */
+const fmt = (v, d = 0) => (v != null && isFinite(v)) ? Number(v).toFixed(d) : '–';
+const fu = (v, d, u) => (v != null && isFinite(v)) ? Number(v).toFixed(d) + ' ' + u : '–';
+const rng = (a, d = 0) => a.length ? `${fmt(Math.min(...a), d)}–${fmt(Math.max(...a), d)}` : '–';
+function summarize(se) {
+  const T = se.trials, num = a => a.filter(v => v != null && isFinite(v));
+  const ahS = T.ah.map(r => r.dur), ahDb = T.ah.map(r => r.db);
+  const hi = num(T.high.map(r => r.f0Hi)), lo = num(T.low.map(r => r.f0Lo));
+  const ph = T.phr.map(r => r.db), jer = T.jer.map(r => r.db), esp = T.esp.map(r => r.db);
+  return {
+    ah: { n: T.ah.length, s: mean(ahS), sR: rng(ahS, 1), db: mean(ahDb), dbR: rng(ahDb, 1) },
+    hi: { n: hi.length, hz: mean(hi), r: rng(hi), max: hi.length ? Math.max(...hi) : NaN, db: mean(T.high.map(r => r.db)) },
+    lo: { n: lo.length, hz: mean(lo), r: rng(lo), min: lo.length ? Math.min(...lo) : NaN, db: mean(T.low.map(r => r.db)) },
+    st: hi.length && lo.length ? 12 * Math.log2(mean(hi) / mean(lo)) : NaN,
+    phr: { n: ph.length, db: mean(ph), r: rng(ph, 1) },
+    jer: LEVELS.map((L, i) => { const v = T.jer.filter(r => r.level === i).map(r => r.db); return { L, n: v.length, db: mean(v), r: rng(v, 1) }; }),
+    jerAll: { n: jer.length, db: mean(jer) },
+    esp: { n: esp.length, db: mean(esp), r: rng(esp, 1) }
+  };
 }
-function renderStats() {
-  const ts = trials.filter(r => r.task === task);
-  $('sN').textContent = ts.length;
-  $('sBest').textContent = ts.length ? Math.max(...ts.map(r => r.dur)).toFixed(1) + ' s' : '–';
-  $('sDb').textContent = ts.length ? mean(ts.map(r => r.dbMean)).toFixed(1) + ' dB' : '–';
-  if (task === 'asc') { $('sRangeLbl').textContent = 'F0 máx'; const v = ts.map(r => r.f0Hi).filter(isFinite); $('sRange').textContent = v.length ? Math.max(...v).toFixed(0) + ' Hz' : '–'; }
-  else if (task === 'desc') { $('sRangeLbl').textContent = 'F0 mín'; const v = ts.map(r => r.f0Lo).filter(isFinite); $('sRange').textContent = v.length ? Math.min(...v).toFixed(0) + ' Hz' : '–'; }
-  else if (task === 'sost') { $('sRangeLbl').textContent = 'F0 media'; const v = ts.map(r => r.f0Mean).filter(isFinite); $('sRange').textContent = v.length ? mean(v).toFixed(0) + ' Hz' : '–'; }
-  else { $('sRangeLbl').textContent = '% objetivo'; $('sRange').textContent = ts.length ? mean(ts.map(r => r.inTarget)).toFixed(0) + '%' : '–'; }
+
+/* ================= Panel de la tarea actual ================= */
+function segHTML(name, opts, val) {
+  return `<div class="seg" data-seg="${name}">` + opts.map((o, i) => `<button data-v="${i}" class="${String(val) === String(i) ? 'on' : ''}">${esc(o)}</button>`).join('') + '</div>';
+}
+function effortCueHTML(se, form, withTone) {
+  const ef = se.effort[form] ?? '', cue = se.cue[form] ?? '', cueT = se.cue[form + 'Tone'] ?? '';
+  return `<div class="grid3" style="margin-top:.8rem">
+    <div class="field"><label>Esfuerzo percibido (1–10)</label>${segHTML('effort:' + form, ['1','2','3','4','5','6','7','8','9','10'], ef === '' ? '' : ef - 1)}</div>
+    <div class="field"><label>Indicaciones para el volumen</label>${segHTML('cue:' + form, CUES, cue)}</div>
+    ${withTone ? `<div class="field"><label>Indicaciones para el tono</label>${segHTML('cue:' + form + 'Tone', CUES, cueT)}</div>` : ''}
+  </div>`;
+}
+function renderTaskPanel() {
+  const se = sess(), T = TASKS[task], list = se.trials[task], su = summarize(se), P = $('taskPanel');
+  let head = `<div class="row"><div><b>${esc(T.name)}</b> <span class="status">· ${list.length}/${T.max} registrados</span></div>
+    <div class="btns"><button class="btn small" id="undo">↩︎ Borrar último</button></div></div>`;
+  let sums = '', table = '', extra = '';
+  if (task === 'ah') {
+    sums = sumBoxes([['Promedio diario (s)', fmt(su.ah.s, 1)], ['Rango (s)', su.ah.sR], ['Promedio diario (dB)', fmt(su.ah.db, 1)], ['Rango (dB)', su.ah.dbR]]);
+    table = tbl(['#', 'Segundos', 'dB medio', 'dB máx', '% objetivo', 'F0 media'], list.map((r, i) => [i + 1, fmt(r.dur, 1), fmt(r.db, 1), fmt(r.dbMax, 1), r.inT + '%', fmt(r.f0)]));
+    extra = effortCueHTML(se, 'ah', false);
+  } else if (task === 'high' || task === 'low') {
+    const isH = task === 'high', S2 = isH ? su.hi : su.lo;
+    sums = sumBoxes([[isH ? 'Promedio tono más agudo' : 'Promedio tono más grave', `${fu(S2.hz, 0, 'Hz')} <span class="note">${noteName(S2.hz)}</span>`], ['Rango (Hz)', S2.r],
+      [isH ? 'Máximo alcanzado' : 'Mínimo alcanzado', `${fu(isH ? S2.max : S2.min, 0, 'Hz')} <span class="note">${noteName(isH ? S2.max : S2.min)}</span>`], ['Rango tonal agudo↔grave', isFinite(su.st) ? fmt(su.st, 1) + ' st' : '–']]);
+    table = tbl(['#', isH ? 'F0 máx (Hz)' : 'F0 mín (Hz)', 'Nota', 'dB medio', 'Segundos'], list.map((r, i) => { const f = isH ? r.f0Hi : r.f0Lo; return [i + 1, fmt(f), noteName(f), fmt(r.db, 1), fmt(r.dur, 1)]; }));
+    extra = effortCueHTML(se, 'f0', true);
+  } else if (task === 'phr') {
+    const ph = phrases(), n = ph.length;
+    sums = sumBoxes([['Promedio diario (dB)', fmt(su.phr.db, 1)], ['Rango (dB)', su.phr.r], ['Frases registradas', `${su.phr.n}/${n * 5}`]]);
+    const grid = Array.from({ length: n }, () => Array(5).fill(null));
+    list.forEach(r => { if (r.idx < n && r.rep < 5) grid[r.idx][r.rep] = r.db; });
+    const pos = se.phrPos;
+    table = `<table class="phrgrid"><thead><tr><th class="l">Frase</th>${[1,2,3,4,5].map(k => `<th>Serie ${k}</th>`).join('')}<th>Media</th></tr></thead><tbody>` +
+      ph.map((p, i) => `<tr><td class="l">${i + 1}. ${esc(p)}</td>${grid[i].map((v, k) => `<td class="${pos.idx === i && pos.rep === k ? 'on' : ''}" data-go="${i},${k}" style="cursor:pointer">${fmt(v, 1)}</td>`).join('')}<td>${fmt(mean(grid[i].filter(v => v != null)), 1)}</td></tr>`).join('') + '</tbody></table>' +
+      `<p class="help">Toca una celda para elegir qué frase y serie registrar a continuación.</p>`;
+    extra = effortCueHTML(se, 'phr', false);
+  } else if (task === 'jer') {
+    sums = `<div class="field"><label>Nivel actual de la jerarquía</label>${segHTML('level', LEVELS, se.level)}</div>` +
+      sumBoxes(su.jer.map(j => [`${j.L} (${j.n})`, j.n ? `${fu(j.db, 1, 'dB')} <span class="note">${j.r}</span>` : '–']));
+    table = tbl(['#', 'Nivel', 'dB medio', 'dB máx', 'Segundos', '% objetivo'], list.map((r, i) => [i + 1, LEVELS[r.level], fmt(r.db, 1), fmt(r.dbMax, 1), fmt(r.dur, 1), r.inT + '%']), [1]);
+    extra = effortCueHTML(se, 'jer', false);
+  } else if (task === 'esp') {
+    sums = sumBoxes([['Promedio espontáneo (dB)', fmt(su.esp.db, 1)], ['Rango (dB)', su.esp.r], ['Diferencia con tareas', isFinite(su.esp.db) && isFinite(su.ah.db) ? fmt(su.esp.db - su.ah.db, 1) + ' dB vs /a/' : '–']]);
+    table = tbl(['#', 'dB medio', 'dB máx', 'Segundos'], list.map((r, i) => [i + 1, fmt(r.db, 1), fmt(r.dbMax, 1), fmt(r.dur, 1)]));
+    extra = effortCueHTML(se, 'esp', false);
+  }
+  const probe = T.probes.length ? `<div class="probe" id="probe">💬 ${esc(T.probes[0])}</div>` : '';
+  P.innerHTML = head + `<p class="help">${esc(T.help)}</p>` + sums + `<div class="tablewrap">${table}</div>` + extra + probe +
+    `<div class="probe" style="border-color:var(--ok)">Pregunta clave: «¿En qué pensará para que le entiendan?» → <b>FUERTE</b></div>`;
+  liveStats(su);
+}
+const sumBoxes = items => '<div class="sumbox">' + items.map(([k, v]) => `<div class="sum"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`).join('') + '</div>';
+function tbl(head, rows, leftCols = []) {
+  if (!rows.length) return '<p class="help" style="text-align:center">Aún no hay registros. Cada emisión se registra automáticamente.</p>';
+  const c = i => leftCols.includes(i) ? ' class="l"' : '';
+  return `<table><thead><tr>${head.map((h, i) => `<th${c(i)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>` +
+    rows.slice().reverse().map(r => `<tr>${r.map((v, i) => `<td${c(i)}>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
+}
+function liveStats(su) {
+  const se = sess(), L = $('liveStats'), n = se.trials[task].length, T = TASKS[task];
+  let rows = [['Intentos', `${n}/${T.max}`]];
+  if (task === 'ah') rows.push(['Récord', se.trials.ah.length ? Math.max(...se.trials.ah.map(r => r.dur)).toFixed(1) + ' s' : '–'], ['Promedio', fmt(su.ah.s, 1) + ' s'], ['dB medio', fmt(su.ah.db, 1)]);
+  else if (task === 'high') rows.push(['Más agudo', isFinite(su.hi.max) ? `${fu(su.hi.max, 0, 'Hz')} ${noteName(su.hi.max)}` : '–'], ['Promedio', isFinite(su.hi.hz) ? fmt(su.hi.hz) + ' Hz' : '–']);
+  else if (task === 'low') rows.push(['Más grave', isFinite(su.lo.min) ? `${fu(su.lo.min, 0, 'Hz')} ${noteName(su.lo.min)}` : '–'], ['Promedio', isFinite(su.lo.hz) ? fmt(su.lo.hz) + ' Hz' : '–']);
+  else if (task === 'phr') rows.push(['dB medio', fmt(su.phr.db, 1)], ['Último', lastRec && lastRec.text != null ? fmt(lastRec.db, 1) + ' dB' : '–']);
+  else if (task === 'jer') rows.push(['Nivel', LEVELS[se.level]], ['dB medio', fmt(su.jer[se.level].db, 1)]);
+  else rows.push(['dB medio', fmt(su.esp.db, 1)]);
+  L.innerHTML = rows.map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v)}</b>`).join('');
+  const goal = goalOf(task);
+  $('tSub').textContent = goal ? 'meta ' + goal + ' s' : 'segundos';
+  $('timerLbl').textContent = task === 'phr' || task === 'jer' || task === 'esp' ? 'Duración del enunciado' : 'Tiempo de fonación';
+}
+function renderPhrase() {
+  const box = $('phraseBox');
+  if (task !== 'phr') { box.classList.add('hidden'); return; }
+  const ph = phrases(), se = sess();
+  box.classList.remove('hidden');
+  if (!ph.length) { $('phraseTxt').textContent = 'Agrega las frases del paciente en la pestaña Sesión'; $('phraseMeta').textContent = ''; return; }
+  const pos = se.phrPos; if (pos.idx >= ph.length) pos.idx = 0;
+  $('phraseTxt').textContent = ph[pos.idx];
+  $('phraseMeta').textContent = `Frase ${pos.idx + 1}/${ph.length} · Serie ${pos.rep + 1}/5`;
+}
+
+/* ================= Pestañas y vistas ================= */
+const TABS = [['session', '📋 Sesión'], ['ah', TASKS.ah.name], ['high', TASKS.high.name], ['low', TASKS.low.name], ['phr', TASKS.phr.name], ['jer', TASKS.jer.name], ['esp', TASKS.esp.name], ['summary', '📊 Resumen']];
+let curTab = 'ah';
+function renderTabs() {
+  const se = sess();
+  $('tabs').innerHTML = TABS.map(([k, l]) => {
+    const c = se.trials[k] ? `<span class="cnt">${se.trials[k].length}</span>` : '';
+    return `<button class="tab ${k === curTab ? 'on' : ''}" data-t="${k}">${esc(l)}${c}</button>`;
+  }).join('');
+}
+function setTab(k) {
+  if (trial) endTrial(lastVoiced);
+  curTab = k;
+  view = k === 'session' ? 'session' : k === 'summary' ? 'summary' : 'feedback';
+  $('feedbackView').classList.toggle('hidden', view !== 'feedback');
+  $('sessionView').classList.toggle('hidden', view !== 'session');
+  $('summaryView').classList.toggle('hidden', view !== 'summary');
+  if (view === 'feedback') { task = k; lastRec = null; renderTaskPanel(); renderPhrase(); }
+  if (view === 'session') fillSession();
+  if (view === 'summary') renderSummary();
+  renderTabs();
+}
+function headerInfo() {
+  const p = patient(), se = sess(), pl = planFor(se.n);
+  $('sessInfo').textContent = `${p.name || 'Paciente sin nombre'} · Sesión ${se.n}${pl.week ? ' (semana ' + pl.week + ')' : ''} · ${se.date}`;
+}
+
+/* ================= Vista Sesión ================= */
+function fillSession() {
+  const p = patient(), se = sess();
+  $('fPatient').value = p.name; $('fSess').value = se.n; $('fDate').value = se.date; $('fTime').value = se.time;
+  $('fMedLast').value = se.medLast; $('fMedNext').value = se.medNext; $('fDist').value = se.dist;
+  $('fPhrases').value = p.phrases.join('\n');
+  $('patientList').innerHTML = Object.values(DB.patients).filter(x => x.name).map(x => `<option value="${esc(x.name)}">`).join('');
+  const pl = planFor(se.n);
+  $('plan').innerHTML = `<b>${pl.week ? 'Semana ' + pl.week + ' · sesión ' + se.n + ' de 16' : 'Sesión ' + se.n + ' · mantenimiento'}</b><br>
+    <b>Nivel sugerido de jerarquía:</b> ${LEVELS[pl.lvl]}<br><b>Foco:</b> ${esc(pl.foco)}<br><b>Generalización sugerida:</b> ${esc(pl.gen)}<br>
+    <span class="help">Cada sesión: Tarea 1 (/a/ sostenida, hasta 15), Tarea 2 (agudo y grave, hasta 15 cada uno), Tarea 3 (10 frases × 5 series), jerarquía y registro espontáneo.</span>`;
+  headerInfo();
+}
+function switchSession() {
+  const name = $('fPatient').value.trim(), n = Math.max(1, Math.min(99, parseInt($('fSess').value, 10) || 1));
+  const pid = pidOf(name);
+  if (!DB.patients[pid]) {
+    // si se nombra al paciente «sin nombre», conserva sus datos
+    if (DB.current.pid === '_' && DB.patients._ && name) { DB.patients[pid] = DB.patients._; delete DB.patients._; }
+    else DB.patients[pid] = { name, phrases: SAMPLE_PHRASES.slice(), sessions: {} };
+  }
+  DB.patients[pid].name = name;
+  DB.current = { pid, n }; sess(); saveDB(); fillSession(); renderTabs();
+}
+
+/* ================= Vista Resumen ================= */
+function renderSummary() {
+  const se = sess(), su = summarize(se), p = patient();
+  const effort = k => se.effort[k] ? se.effort[k] + '/10' : '–', cue = k => se.cue[k] != null && se.cue[k] !== '' ? CUES[se.cue[k]] : '–';
+  $('summaryBody').innerHTML = `
+    <table><thead><tr><th class="l">Tarea</th><th>n</th><th>Promedio diario</th><th>Rango</th><th>Esfuerzo</th><th>Indicaciones</th></tr></thead><tbody>
+    <tr><td class="l">1 · /a/ sostenida — segundos</td><td>${su.ah.n}</td><td>${fu(su.ah.s, 1, 's')}</td><td>${su.ah.sR}</td><td rowspan="2">${effort('ah')}</td><td rowspan="2">${cue('ah')}</td></tr>
+    <tr><td class="l">1 · /a/ sostenida — dB</td><td>${su.ah.n}</td><td>${fu(su.ah.db, 1, 'dB')}</td><td>${su.ah.dbR}</td></tr>
+    <tr><td class="l">2 · Tono más agudo</td><td>${su.hi.n}</td><td>${fu(su.hi.hz, 0, 'Hz')} ${noteName(su.hi.hz)}</td><td>${su.hi.r}</td><td rowspan="2">${effort('f0')}</td><td rowspan="2">Vol: ${cue('f0')}<br>Tono: ${cue('f0Tone')}</td></tr>
+    <tr><td class="l">2 · Tono más grave</td><td>${su.lo.n}</td><td>${fu(su.lo.hz, 0, 'Hz')} ${noteName(su.lo.hz)}</td><td>${su.lo.r}</td></tr>
+    <tr><td class="l">3 · Frases funcionales — dB</td><td>${su.phr.n}</td><td>${fu(su.phr.db, 1, 'dB')}</td><td>${su.phr.r}</td><td>${effort('phr')}</td><td>${cue('phr')}</td></tr>
+    ${su.jer.map(j => `<tr><td class="l">Jerarquía · ${j.L}</td><td>${j.n}</td><td>${j.n ? fmt(j.db, 1) + ' dB' : '–'}</td><td>${j.r}</td><td></td><td></td></tr>`).join('')}
+    <tr><td class="l">Espontáneo (sin indicación) — dB</td><td>${su.esp.n}</td><td>${fu(su.esp.db, 1, 'dB')}</td><td>${su.esp.r}</td><td>${effort('esp')}</td><td>${cue('esp')}</td></tr>
+    </tbody></table>
+    <p class="help">Rango tonal (promedio agudo vs. grave): <b>${isFinite(su.st) ? fmt(su.st, 1) + ' semitonos' : '–'}</b> · Esfuerzo e indicaciones de jerarquía: ${effort('jer')} / ${cue('jer')} ·
+    Distancia micrófono–boca: ${esc(se.dist)} cm · Offset de calibración: ${esc(se.offset)} dB.</p>`;
+  document.querySelectorAll('#summaryView textarea[data-c]').forEach(t => { t.value = se.comments[t.dataset.c] || ''; });
+  renderProgress(p);
+}
+function renderProgress(p) {
+  const ns = Object.keys(p.sessions).map(Number).sort((a, b) => a - b);
+  const rows = ns.map(n => ({ n, s: summarize(p.sessions[n]) }));
+  const L = rows.map(r => 'S' + r.n);
+  progChart('pDur', 'lgDur', L, [{ name: '/a/ promedio (s)', c: '#4aa3ff', v: rows.map(r => r.s.ah.s) }]);
+  progChart('pDb', 'lgDb', L, [{ name: '/a/ dB', c: '#2ecc71', v: rows.map(r => r.s.ah.db) }, { name: 'Frases dB', c: '#f5a623', v: rows.map(r => r.s.phr.db) }, { name: 'Espontáneo dB', c: '#e8eef3', v: rows.map(r => r.s.esp.db) }]);
+  progChart('pF0', 'lgF0', L, [{ name: 'Agudo (Hz)', c: '#c792ea', v: rows.map(r => r.s.hi.hz) }, { name: 'Grave (Hz)', c: '#8f6bd6', v: rows.map(r => r.s.lo.hz) }]);
+  $('progTable').innerHTML = rows.length ? tbl(['Sesión', '/a/ s', '/a/ dB', 'Agudo Hz', 'Grave Hz', 'Frases dB', 'Espont. dB'],
+    rows.map(r => [r.n, fmt(r.s.ah.s, 1), fmt(r.s.ah.db, 1), fmt(r.s.hi.hz), fmt(r.s.lo.hz), fmt(r.s.phr.db, 1), fmt(r.s.esp.db, 1)]).reverse()) : '';
+}
+function progChart(id, lg, labels, ser) {
+  $(lg).innerHTML = ser.map(s => `<span><i style="background:${s.c}"></i>${esc(s.name)}</span>`).join('');
+  const { g, w, h } = prepCanvas($(id));
+  const all = ser.flatMap(s => s.v).filter(v => isFinite(v));
+  if (!all.length) { g.fillStyle = '#8fa1b2'; g.font = '13px system-ui'; g.fillText('Sin datos todavía', 12, h / 2); return; }
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.15 || Math.max(1, hi * 0.1); lo -= pad; hi += pad;
+  const yOf = v => 10 + (h - 34) * (1 - (v - lo) / (hi - lo)), n = labels.length, xOf = i => 40 + (w - 54) * (n === 1 ? 0.5 : i / (n - 1));
+  const step = (hi - lo) / 4; axis(g, w, [0, 1, 2, 3, 4].map(k => lo + k * step), yOf, v => v.toFixed(hi - lo < 10 ? 1 : 0));
+  g.fillStyle = '#8fa1b2'; g.font = '11px system-ui'; labels.forEach((l, i) => { if (n <= 16 || i % 2 === 0) g.fillText(l, xOf(i) - 8, h - 6); });
+  ser.forEach(s => {
+    g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = 2; g.beginPath(); let started = false;
+    s.v.forEach((v, i) => { if (!isFinite(v)) return; const x = xOf(i), y = yOf(v); started ? g.lineTo(x, y) : g.moveTo(x, y); started = true; });
+    g.stroke(); s.v.forEach((v, i) => { if (isFinite(v)) { g.beginPath(); g.arc(xOf(i), yOf(v), 3, 0, 7); g.fill(); } });
+  });
+}
+
+/* ================= Hoja imprimible y CSV ================= */
+function renderSheet() {
+  const se = sess(), su = summarize(se), p = patient();
+  const effort = k => se.effort[k] ? se.effort[k] + '/10' : '–', cue = k => se.cue[k] != null && se.cue[k] !== '' ? CUES[se.cue[k]] : '–';
+  const list = (arr, f) => arr.length ? arr.map((r, i) => `${i + 1}) ${f(r)}`).join(' · ') : '–';
+  const ph = phrases();
+  const C = se.comments;
+  $('sheet').innerHTML = `<h2>Registro de sesión · VozFuerte</h2>
+    <div class="meta"><div><b>Paciente:</b> ${esc(p.name)}</div><div><b>Sesión #:</b> ${se.n} · <b>Fecha:</b> ${esc(se.date)} · <b>Hora:</b> ${esc(se.time)}</div>
+    <div><b>Última medicación:</b> ${esc(se.medLast) || '–'} · <b>Próxima:</b> ${esc(se.medNext) || '–'}</div><div><b>Distancia micrófono–boca:</b> ${esc(se.dist)} cm · <b>Offset:</b> ${esc(se.offset)} dB</div></div>
+    <h3>Tarea 1 · /a/ sostenida (segundos / dB)</h3><p>${list(se.trials.ah, r => `${fu(r.dur, 1, 's')} / ${fu(r.db, 1, 'dB')}`)}</p>
+    <p><b>Promedio diario:</b> ${fu(su.ah.s, 1, 's')} (rango ${su.ah.sR}) · ${fu(su.ah.db, 1, 'dB')} (rango ${su.ah.dbR}) · <b>Esfuerzo:</b> ${effort('ah')} · <b>Indicaciones volumen:</b> ${cue('ah')}</p>
+    <h3>Tarea 2 · Rango de frecuencia fundamental</h3>
+    <p><b>Tono más agudo:</b> ${list(se.trials.high, r => `${fu(r.f0Hi, 0, 'Hz')} ${noteName(r.f0Hi)}`)}<br><b>Promedio:</b> ${fu(su.hi.hz, 0, 'Hz')} ${noteName(su.hi.hz)}</p>
+    <p><b>Tono más grave:</b> ${list(se.trials.low, r => `${fu(r.f0Lo, 0, 'Hz')} ${noteName(r.f0Lo)}`)}<br><b>Promedio:</b> ${fu(su.lo.hz, 0, 'Hz')} ${noteName(su.lo.hz)} · <b>Rango:</b> ${isFinite(su.st) ? fmt(su.st, 1) + ' st' : '–'}</p>
+    <p><b>Esfuerzo:</b> ${effort('f0')} · <b>Indicaciones volumen:</b> ${cue('f0')} · <b>tono:</b> ${cue('f0Tone')}</p>
+    <h3>Tarea 3 · Frases funcionales (dB)</h3>
+    <table><thead><tr><th>Frase</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>${ph.map((t, i) => `<tr><td>${i + 1}. ${esc(t)}</td>${[0,1,2,3,4].map(k => { const r = se.trials.phr.find(x => x.idx === i && x.rep === k); return `<td>${r ? fmt(r.db, 1) : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table>
+    <p><b>Promedio diario:</b> ${fu(su.phr.db, 1, 'dB')} (rango ${su.phr.r}) · <b>Esfuerzo:</b> ${effort('phr')} · <b>Indicaciones volumen:</b> ${cue('phr')}</p>
+    <h3>Ejercicios jerárquicos</h3><p><b>Nivel actual:</b> ${LEVELS[se.level]}<br>${su.jer.filter(j => j.n).map(j => `${j.L}: ${fu(j.db, 1, 'dB')} (rango ${j.r}, n=${j.n})`).join('<br>') || '–'}<br><b>Esfuerzo:</b> ${effort('jer')} · <b>Indicaciones:</b> ${cue('jer')}</p>
+    <p><b>dB en preguntas espontáneas (sin indicación):</b> ${fu(su.esp.db, 1, 'dB')} (rango ${su.esp.r}, n=${su.esp.n})</p>
+    <h3>Comentarios del tratamiento</h3>
+    <p><b>Inteligibilidad / calidad vocal:</b> ${esc(C.intel || '')}</p><p><b>Tratamiento:</b> ${esc(C.trat || '')}</p><p><b>Calibración:</b> ${esc(C.calib || '')}</p>
+    <p><b>Tarea para la casa:</b> ${esc(C.casa || '')}</p><p><b>Generalización:</b> ${esc(C.gen || '')}</p><p><b>Mantenimiento:</b> ${esc(C.mant || '')}</p>`;
+}
+function exportCsv() {
+  const se = sess(), p = patient(), rows = [];
+  const head = ['paciente', 'sesion', 'fecha', 'tarea', 'intento', 'hora', 'segundos', 'db_medio', 'db_max', 'pct_objetivo', 'f0_media_hz', 'f0_p5_hz', 'f0_p95_hz', 'frase', 'serie', 'nivel_jerarquia', 'distancia_cm', 'offset_db'];
+  Object.keys(TASKS).forEach(k => se.trials[k].forEach((r, i) => rows.push([p.name, se.n, se.date, TASKS[k].name, i + 1, new Date(r.at).toLocaleTimeString('es-CL'),
+    fmt(r.dur, 2), fmt(r.db, 1), fmt(r.dbMax, 1), r.inT, fmt(r.f0, 1), fmt(r.f0Lo, 1), fmt(r.f0Hi, 1), r.text || '', r.rep != null ? r.rep + 1 : '', r.level != null ? LEVELS[r.level] : '', se.dist, se.offset])));
+  if (!rows.length) { alert('No hay intentos en esta sesión.'); return; }
+  const e = v => { v = String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  download('﻿' + [head, ...rows].map(r => r.map(e).join(';')).join('\n'), `vozfuerte_${safe(p.name)}_S${se.n}_${se.date}.csv`, 'text/csv;charset=utf-8');
+}
+const safe = s => (s || 'paciente').replace(/[^\w-]+/g, '_');
+function download(text, name, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 let flashT = 0;
 function flash(txt) { const f = $('flash'); f.textContent = txt; f.classList.add('show'); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('show'), 2600); }
 
-/* ---------- CSV ---------- */
-function exportCsv() {
-  if (!trials.length) { alert('No hay intentos para exportar.'); return; }
-  const pid = $('pid').value.trim();
-  const head = ['paciente', 'intento', 'tarea', 'fecha', 'hora', 'duracion_s', 'db_medio', 'db_max', 'pct_en_objetivo', 'f0_media_hz', 'f0_p5_hz', 'f0_p95_hz', 'rango_st', 'objetivo_db', 'limite_db', 'offset_calibracion'];
-  const rows = trials.map(r => [pid, r.n, TASKS[r.task].name, r.time.toLocaleDateString('es-CL'), r.time.toLocaleTimeString('es-CL'),
-    fmt(r.dur, 2), fmt(r.dbMean, 1), fmt(r.dbMax, 1), fmt(r.inTarget, 0), fmt(r.f0Mean, 1), fmt(r.f0Lo, 1), fmt(r.f0Hi, 1), fmt(r.st, 1), S.target, S.max, S.offset]);
-  const esc = v => { v = String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const csv = '﻿' + [head, ...rows].map(r => r.map(esc).join(';')).join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const d = new Date();
-  a.download = `vozfuerte_${pid ? pid.replace(/[^\w-]/g, '_') + '_' : ''}${d.toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a); a.click(); a.remove();
-}
-
-/* ---------- UI ---------- */
+/* ================= Eventos ================= */
 function fillSettings() {
-  $('sTarget').value = S.target; $('sMax').value = S.max; $('sMin').value = S.minDb;
-  $('sGoal').value = S.goal; $('sOffset').value = S.offset;
+  $('sTarget').value = S.target; $('sMax').value = S.max; $('sMin').value = S.minDb; $('sGoal').value = S.goal; $('sOffset').value = S.offset;
   drawGaugeStatic();
 }
-function bindNum(id, key) {
-  $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { S[key] = v; save(); fillSettings(); renderStats(); } });
-}
-function renderTasks() {
-  $('tasks').innerHTML = Object.entries(TASKS).map(([k, t]) => `<button class="chip ${k === task ? 'on' : ''}" data-k="${k}">${t.name}</button>`).join('');
-}
-$('tasks').addEventListener('click', e => {
-  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
-  if (trial) endTrial(lastVoiced);
-  task = k; renderTasks(); renderStats(); $('live').textContent = TASKS[task].help;
-});
+[['sTarget', 'target'], ['sMax', 'max'], ['sMin', 'minDb'], ['sGoal', 'goal'], ['sOffset', 'offset']].forEach(([id, key]) =>
+  $(id).addEventListener('change', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { S[key] = v; saveS(); fillSettings(); if (key === 'offset') { sess().offset = v; saveDB(); } } }));
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) setTab(b.dataset.t); });
 $('btnMic').addEventListener('click', () => analyser ? stopMic() : startMic());
 $('btnPatient').addEventListener('click', () => {
   document.body.classList.toggle('patient');
+  if (document.body.classList.contains('patient') && view !== 'feedback') setTab(task);
   $('btnPatient').textContent = document.body.classList.contains('patient') ? '🩺 Modo terapeuta' : '🖥️ Modo paciente';
 });
 $('btnNoise').addEventListener('click', () => startMeasure('noise'));
 $('btnCal').addEventListener('click', () => startMeasure('cal'));
-$('btnCsv').addEventListener('click', exportCsv);
-$('btnUndo').addEventListener('click', () => { if (trials.length) { trials.pop(); renderTable(); renderStats(); } });
-$('btnClear').addEventListener('click', () => { if (trials.length && !confirm('¿Borrar todos los intentos de esta sesión? Exporta el CSV antes si lo necesitas.')) return; trials = []; renderTable(); renderStats(); });
-$('sMic').addEventListener('change', async e => { S.mic = e.target.value; save(); if (analyser) { stopMic(); await startMic(); } });
-bindNum('sTarget', 'target'); bindNum('sMax', 'max'); bindNum('sMin', 'minDb'); bindNum('sGoal', 'goal'); bindNum('sOffset', 'offset');
-window.addEventListener('beforeunload', e => { if (trials.length) { e.preventDefault(); e.returnValue = ''; } });
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && analyser && 'wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+$('sMic').addEventListener('change', async e => { S.mic = e.target.value; saveS(); if (analyser) { stopMic(); await startMic(); } });
+$('phrPrev').addEventListener('click', () => advancePhrase(-1));
+$('phrNext').addEventListener('click', () => advancePhrase(1));
+
+$('taskPanel').addEventListener('click', e => {
+  const se = sess();
+  if (e.target.id === 'undo') { if (se.trials[task].length) { const r = se.trials[task].pop(); if (task === 'phr') se.phrPos = { idx: r.idx, rep: r.rep }; lastRec = null; saveDB(); renderTaskPanel(); renderPhrase(); renderTabs(); } return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { const [i, k] = go.dataset.go.split(',').map(Number); se.phrPos = { idx: i, rep: k }; saveDB(); renderTaskPanel(); renderPhrase(); return; }
+  const b = e.target.closest('.seg button'); if (!b) return;
+  const name = b.parentElement.dataset.seg, v = Number(b.dataset.v);
+  if (name === 'level') se.level = v;
+  else { const [kind, key] = name.split(':'); if (kind === 'effort') se.effort[key] = se.effort[key] === v + 1 ? '' : v + 1; else se.cue[key] = se.cue[key] === v ? '' : v; }
+  saveDB(); renderTaskPanel();
 });
 
-renderTasks(); fillSettings(); renderStats();
+['fPatient', 'fSess'].forEach(id => $(id).addEventListener('change', switchSession));
+[['fDate', 'date'], ['fTime', 'time'], ['fMedLast', 'medLast'], ['fMedNext', 'medNext'], ['fDist', 'dist']].forEach(([id, key]) =>
+  $(id).addEventListener('change', e => { sess()[key] = e.target.value; saveDB(); headerInfo(); }));
+$('fPhrases').addEventListener('change', e => { patient().phrases = e.target.value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 10); saveDB(); $('fPhrases').value = patient().phrases.join('\n'); });
+$('btnSamplePhr').addEventListener('click', () => { if ($('fPhrases').value.trim() && !confirm('¿Reemplazar las frases actuales por las de ejemplo?')) return; patient().phrases = SAMPLE_PHRASES.slice(); saveDB(); fillSession(); });
+document.querySelectorAll('#summaryView textarea[data-c]').forEach(t => t.addEventListener('input', () => { sess().comments[t.dataset.c] = t.value; saveDB(); }));
+$('btnPrint').addEventListener('click', () => { renderSheet(); window.print(); });
+$('btnCsv').addEventListener('click', exportCsv);
+$('btnBackup').addEventListener('click', () => download(JSON.stringify({ app: 'vozfuerte', v: 2, exported: new Date().toISOString(), settings: S, data: DB }, null, 1), `vozfuerte_respaldo_${new Date().toISOString().slice(0, 10)}.json`, 'application/json'));
+$('fileImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); if (!j.data || !j.data.patients) throw new Error('formato no reconocido');
+    const n = Object.keys(j.data.patients).length;
+    if (!confirm(`Importar ${n} paciente(s)? Los pacientes con el mismo nombre se reemplazarán.`)) return;
+    Object.assign(DB.patients, j.data.patients); saveDB(); fillSession(); renderTabs(); flash('Respaldo importado');
+  } catch (err) { alert('No se pudo importar: ' + err.message); }
+  e.target.value = '';
+});
+$('btnDelPatient').addEventListener('click', () => {
+  const p = patient(); if (!confirm(`¿Borrar todas las sesiones de «${p.name || 'sin nombre'}» de este dispositivo? No se puede deshacer.`)) return;
+  delete DB.patients[DB.current.pid || '_']; DB.current = { pid: '_', n: 1 }; saveDB(); fillSession(); renderTabs();
+});
+window.addEventListener('beforeunload', () => { try { localStorage.setItem(DKEY, JSON.stringify(DB)); } catch (e) {} });
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && analyser && 'wakeLock' in navigator) { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} } });
 
-// Exponer funciones internas para pruebas automatizadas
-window.__vozfuerte = { yin, get trials() { return trials; } };
+/* ================= Inicio ================= */
+fillSettings(); headerInfo(); setTab('ah');
+window.__vozfuerte = { yin, get db() { return DB; }, summarize: () => summarize(sess()) };
 })();
 </script>
 </body>
